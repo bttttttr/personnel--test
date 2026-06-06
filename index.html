@@ -1594,9 +1594,11 @@ document.getElementById('btn-export').addEventListener('click', async () => {
     const pdf = new jsPDF('p', 'mm', 'a4');
     const pageWidth = pdf.internal.pageSize.getWidth();
     const pageHeight = pdf.internal.pageSize.getHeight();
-    const margin = 10;
-    const imgWidth = pageWidth - margin * 2;
-    let currentY = margin;   // 当前页已用到的 Y 坐标
+    const marginX = 18;          // 左右边距（加宽避免文字压缩）
+    const marginY = 14;          // 上下边距
+    const imgWidth = pageWidth - marginX * 2;  // 内容区约174mm，不再过宽
+    const cardGap = 6;           // 卡片间距
+    let currentY = marginY;
 
     // 获取所有需要导出的板块（卡片 + 页脚）
     const reportEl = document.getElementById('report-content');
@@ -1608,7 +1610,6 @@ document.getElementById('btn-export').addEventListener('click', async () => {
 
     for (let i = 0; i < elements.length; i++) {
       const el = elements[i];
-      // 确保 canvas 可见
       el.querySelectorAll('canvas').forEach(c => { c.style.display = 'block'; });
 
       const cvs = await html2canvas(el, {
@@ -1620,21 +1621,21 @@ document.getElementById('btn-export').addEventListener('click', async () => {
 
       const imgH = (cvs.height * imgWidth) / cvs.width;
 
-      // 如果当前页放不下这个板块，开新页
-      if (currentY + imgH > pageHeight - margin && currentY > margin) {
+      // 卡片放不下当前页 → 另起一页
+      if (currentY + imgH > pageHeight - marginY && currentY > marginY) {
         pdf.addPage();
-        currentY = margin;
+        currentY = marginY;
       }
 
-      // 如果单个板块超过一页高度（如雷达图较多），强制缩放适配
-      if (imgH > pageHeight - margin * 2) {
-        const fitHeight = pageHeight - margin * 2;
-        pdf.addImage(cvs.toDataURL('image/png'), 'PNG', margin, margin, imgWidth, fitHeight);
+      // 超大卡片 → 缩放到一页内
+      if (imgH > pageHeight - marginY * 2) {
+        const fitH = pageHeight - marginY * 2;
+        pdf.addImage(cvs.toDataURL('image/png'), 'PNG', marginX, marginY, imgWidth, fitH);
         pdf.addPage();
-        currentY = margin;
+        currentY = marginY;
       } else {
-        pdf.addImage(cvs.toDataURL('image/png'), 'PNG', margin, currentY, imgWidth, imgH);
-        currentY += imgH + 4; // 板块间距 4mm
+        pdf.addImage(cvs.toDataURL('image/png'), 'PNG', marginX, currentY, imgWidth, imgH);
+        currentY += imgH + cardGap;
       }
     }
 
