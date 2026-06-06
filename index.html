@@ -1594,49 +1594,70 @@ document.getElementById('btn-export').addEventListener('click', async () => {
     const pdf = new jsPDF('p', 'mm', 'a4');
     const pageWidth = pdf.internal.pageSize.getWidth();
     const pageHeight = pdf.internal.pageSize.getHeight();
-    const marginX = 18;          // 左右边距（加宽避免文字压缩）
-    const marginY = 14;          // 上下边距
-    const imgWidth = pageWidth - marginX * 2;  // 内容区约174mm，不再过宽
-    const cardGap = 6;           // 卡片间距
-    let currentY = marginY;
+    const marginX = 12;
+    const marginY = 10;
+    const imgWidth = pageWidth - marginX * 2;   // 内容宽度
+    const usableH = pageHeight - marginY * 2;   // 每页可用高度
 
-    // 获取所有需要导出的板块（卡片 + 页脚）
+    // 整页截图
     const reportEl = document.getElementById('report-content');
-    const cards = reportEl.querySelectorAll('.card');
-    const footer = reportEl.querySelector('div[style*="text-align:center"]');
+    reportEl.querySelectorAll('canvas').forEach(c => { c.style.display = 'block'; });
 
-    const elements = [...cards];
-    if (footer) elements.push(footer);
+    const cvs = await html2canvas(reportEl, {
+      scale: 2,
+      useCORS: true,
+      backgroundColor: '#FFFFFF',
+      logging: false
+    });
 
-    for (let i = 0; i < elements.length; i++) {
-      const el = elements[i];
-      el.querySelectorAll('canvas').forEach(c => { c.style.display = 'block'; });
+    const totalImgH = (cvs.height * imgWidth) / cvs.width;
+    const imgData = cvs.toDataURL('image/png');
 
-      const cvs = await html2canvas(el, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: '#FFFFFF',
-        logging: false
-      });
+    // 找到每个卡片在截图中的相对位置，避免在卡片中间分页
+    const cardEls = reportEl.querySelectorAll('.card');
+    const breakPoints = [];
+    cardEls.forEach(card => {
+      const rect = card.getBoundingClientRect();
+      const reportRect = reportEl.getBoundingClientRect();
+      const relTop = rect.top - reportRect.top;
+      const relBottom = rect.bottom - reportRect.top;
+      const cardTopInMM = (relTop / reportRect.height) * totalImgH;
+      const cardBottomInMM = (relBottom / reportRect.height) * totalImgH;
+      breakPoints.push({ top: cardTopInMM, bottom: cardBottomInMM });
+    });
 
-      const imgH = (cvs.height * imgWidth) / cvs.width;
+    // 分页：每页尽量在卡片间隙处断开
+    let pageStart = 0;
+    while (pageStart < totalImgH) {
+      let idealEnd = pageStart + usableH;
 
-      // 卡片放不下当前页 → 另起一页
-      if (currentY + imgH > pageHeight - marginY && currentY > marginY) {
-        pdf.addPage();
-        currentY = marginY;
+      // 如果理想结束位置在一张卡片中间，提前到该卡片之前
+      if (idealEnd < totalImgH) {
+        for (const bp of breakPoints) {
+          if (bp.top < idealEnd && bp.bottom > idealEnd) {
+            idealEnd = bp.top;  // 在卡片之前断开
+            break;
+          }
+        }
       }
 
-      // 超大卡片 → 缩放到一页内
-      if (imgH > pageHeight - marginY * 2) {
-        const fitH = pageHeight - marginY * 2;
-        pdf.addImage(cvs.toDataURL('image/png'), 'PNG', marginX, marginY, imgWidth, fitH);
-        pdf.addPage();
-        currentY = marginY;
-      } else {
-        pdf.addImage(cvs.toDataURL('image/png'), 'PNG', marginX, currentY, imgWidth, imgH);
-        currentY += imgH + cardGap;
-      }
+      const pageEnd = Math.min(idealEnd, totalImgH);
+      const sliceH = pageEnd - pageStart;
+
+      // 从原图中裁切这一页的内容
+      const pageCanvas = document.createElement('canvas');
+      const scale = 2;
+      pageCanvas.width = cvs.width;
+      const srcY = (pageStart / totalImgH) * cvs.height;
+      const srcH = (sliceH / totalImgH) * cvs.height;
+      pageCanvas.height = srcH;
+      const ctx = pageCanvas.getContext('2d');
+      ctx.drawImage(cvs, 0, srcY, cvs.width, srcH, 0, 0, cvs.width, srcH);
+
+      pdf.addImage(pageCanvas.toDataURL('image/png'), 'PNG', marginX, marginY, imgWidth, sliceH);
+
+      pageStart = pageEnd;
+      if (pageStart < totalImgH) pdf.addPage();
     }
 
     pdf.save(`性格职业报告_${state.userInfo.name}_${state.userInfo.date}.pdf`);
