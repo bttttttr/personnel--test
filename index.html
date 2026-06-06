@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>性格及职业能力测试</title>
+
+<!-- CDN 依赖 -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+
+<style>
+/* ===== CSS 变量 ===== */
+:root {
+  --primary: #5B9BD5;
+  --primary-light: #D6E8F7;
+  --primary-dark: #3A7CC3;
+  --bg: #F5F9FD;
+  --card: #FFFFFF;
+  --text: #2C3E50;
+  --text-sub: #7F8C8D;
+  --success: #27AE60;
+  --warning: #F39C12;
+  --danger: #E74C3C;
+  --shadow: 0 2px 12px rgba(0,0,0,0.06);
+  --radius: 12px;
+  --radius-sm: 8px;
+}
+
+/* ===== 基础重置 ===== */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 16px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* ===== 布局容器 ===== */
+.container {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 24px 20px;
+}
+
+/* ===== 头部 ===== */
+.header {
+  text-align: center;
+  padding: 32px 0 24px;
+}
+.header h1 {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--primary-dark);
+  margin-bottom: 8px;
+}
+.header .subtitle {
+  font-size: 15px;
+  color: var(--text-sub);
+}
+
+/* ===== 卡片 ===== */
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 28px;
+  margin-bottom: 20px;
+}
+
+/* ===== 页面容器 ===== */
+.page { display: none; }
+.page.active { display: block; }
+
+/* ===== 封面页表单 ===== */
+.form-group {
+  margin-bottom: 20px;
+}
+.form-group label {
+  display: block;
+  font-weight: 600;
+  font-size: 15px;
+  margin-bottom: 8px;
+  color: var(--text);
+}
+.form-group input,
+.form-group select {
+  width: 100%;
+  padding: 12px 16px;
+  border: 2px solid #E0E7EF;
+  border-radius: var(--radius-sm);
+  font-size: 16px;
+  font-family: inherit;
+  color: var(--text);
+  background: var(--bg);
+  transition: border-color 0.2s;
+  outline: none;
+}
+.form-group input:focus,
+.form-group select:focus {
+  border-color: var(--primary);
+  background: #fff;
+}
+.form-group .hint {
+  font-size: 13px;
+  color: var(--text-sub);
+  margin-top: 4px;
+}
+
+/* ===== 按钮 ===== */
+.btn {
+  display: inline-block;
+  padding: 12px 28px;
+  font-size: 16px;
+  font-weight: 600;
+  font-family: inherit;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+}
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+}
+.btn-primary:hover {
+  background: var(--primary-dark);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(91,155,213,0.35);
+}
+.btn-primary:disabled {
+  background: #B0C4D8;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+.btn-block {
+  display: block;
+  width: 100%;
+}
+
+/* ===== 功能列表（封面页） ===== */
+.feature-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 20px 0;
+}
+.feature-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: var(--primary-light);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  color: var(--primary-dark);
+}
+.feature-icon {
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+/* ===== 进度条 ===== */
+.progress-wrap {
+  margin-bottom: 20px;
+}
+.progress-info {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-size: 14px;
+  color: var(--text-sub);
+}
+.progress-bar {
+  height: 8px;
+  background: #E8EEF4;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--primary), var(--primary-dark));
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+/* ===== 题目 ===== */
+.question-block {
+  margin-bottom: 24px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #EEF2F7;
+}
+.question-block:last-child {
+  border-bottom: none;
+}
+.question-num {
+  font-size: 13px;
+  color: var(--primary);
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.question-text {
+  font-size: 16px;
+  font-weight: 500;
+  margin-bottom: 10px;
+  color: var(--text);
+}
+.options {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.option-btn {
+  flex: 1;
+  min-width: 60px;
+  padding: 10px 8px;
+  border: 2px solid #E0E7EF;
+  border-radius: var(--radius-sm);
+  background: #fff;
+  cursor: pointer;
+  text-align: center;
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--text);
+  transition: all 0.2s;
+}
+.option-btn:hover {
+  border-color: var(--primary);
+  background: var(--primary-light);
+}
+.option-btn.selected {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+  font-weight: 600;
+}
+
+/* ===== 导航按钮 ===== */
+.nav-buttons {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+}
+.btn-outline {
+  background: #fff;
+  color: var(--primary);
+  border: 2px solid var(--primary);
+}
+.btn-outline:hover {
+  background: var(--primary-light);
+}
+.btn-outline:disabled {
+  border-color: #C0D0E0;
+  color: #C0D0E0;
+  cursor: not-allowed;
+}
+
+/* ===== 报告页 ===== */
+.report-section {
+  margin-bottom: 28px;
+}
+.report-section h2 {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--primary-dark);
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+  border-bottom: 3px solid var(--primary-light);
+}
+.report-section h3 {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.mbti-type {
+  text-align: center;
+  padding: 24px;
+  background: var(--primary-light);
+  border-radius: var(--radius);
+  margin-bottom: 16px;
+}
+.mbti-type .type-code {
+  font-size: 48px;
+  font-weight: 800;
+  color: var(--primary-dark);
+  letter-spacing: 6px;
+}
+.mbti-type .type-name {
+  font-size: 18px;
+  color: var(--text);
+  margin-top: 8px;
+}
+.dim-bars {
+  display: grid;
+  gap: 12px;
+}
+.dim-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.dim-bar-label {
+  width: 80px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: right;
+  flex-shrink: 0;
+}
+.dim-bar-track {
+  flex: 1;
+  height: 20px;
+  background: #EEF2F7;
+  border-radius: 10px;
+  overflow: hidden;
+  position: relative;
+}
+.dim-bar-fill {
+  height: 100%;
+  border-radius: 10px;
+  transition: width 0.8s ease;
+}
+.dim-bar-fill.left { background: var(--primary); }
+.dim-bar-fill.right { background: var(--warning); }
+.dim-bar-pct {
+  width: 50px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-sub);
+  flex-shrink: 0;
+}
+
+.chart-wrap {
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+/* 专业推荐卡片 */
+.reco-list {
+  display: grid;
+  gap: 10px;
+}
+.reco-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  border-left: 4px solid var(--primary);
+}
+.reco-rank {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #fff;
+  font-weight: 700;
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.reco-info { flex: 1; }
+.reco-name { font-weight: 600; font-size: 15px; }
+.reco-desc { font-size: 13px; color: var(--text-sub); margin-top: 2px; }
+.reco-score {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--primary-dark);
+  flex-shrink: 0;
+}
+
+/* 长处 / 短板 */
+.strength-tags {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tag {
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.tag-green { background: #E8F8F0; color: var(--success); }
+.tag-orange { background: #FFF4E5; color: #E67E22; }
+
+/* PDF按钮 */
+.btn-export {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  padding: 14px 24px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 15px;
+  border-radius: 50px;
+  box-shadow: 0 4px 16px rgba(231,76,60,0.35);
+  z-index: 100;
+}
+
+/* ===== 响应式 ===== */
+@media (max-width: 768px) {
+  .container { padding: 16px 12px; }
+  .card { padding: 18px 14px; }
+  .header h1 { font-size: 22px; }
+  .feature-list { grid-template-columns: 1fr; }
+  .mbti-type .type-code { font-size: 36px; }
+  .options { flex-direction: column; }
+  .option-btn { min-width: auto; }
+  .dim-bar-label { width: 60px; font-size: 12px; }
+  .btn-export { bottom: 12px; right: 12px; padding: 12px 18px; font-size: 14px; }
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- ===== 头部 ===== -->
+  <div class="header">
+    <h1>🎓 性格及职业能力测试</h1>
+    <p class="subtitle">了解自己，找到适合的大学专业与职业方向</p>
+  </div>
+
+  <!-- ==================== 第1页：封面页 ==================== -->
+  <div class="page active" id="page-cover">
+    <div class="card">
+      <h2 style="margin-bottom:8px;">📋 个人信息</h2>
+      <p style="color:var(--text-sub);font-size:14px;margin-bottom:20px;">请填写以下信息，开始你的性格与职业能力测评</p>
+
+      <div class="form-group">
+        <label for="input-name">姓名</label>
+        <input type="text" id="input-name" placeholder="请输入你的姓名" maxlength="20">
+      </div>
+
+      <div class="form-group">
+        <label for="input-age">年龄</label>
+        <input type="number" id="input-age" placeholder="请输入你的年龄" min="14" max="25">
+      </div>
+
+      <div class="form-group">
+        <label for="input-grade">年级</label>
+        <select id="input-grade">
+          <option value="">请选择</option>
+          <option value="高一">高一</option>
+          <option value="高二">高二</option>
+          <option value="高三">高三</option>
+          <option value="高考毕业生">高考毕业生</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-bottom:12px;">📝 测试说明</h3>
+      <div class="feature-list">
+        <div class="feature-item"><span class="feature-icon">🧠</span> MBTI 性格分析</div>
+        <div class="feature-item"><span class="feature-icon">💼</span> 霍兰德职业兴趣</div>
+        <div class="feature-item"><span class="feature-icon">📊</span> 雷达图可视化</div>
+        <div class="feature-item"><span class="feature-icon">🎯</span> 大学专业推荐</div>
+        <div class="feature-item"><span class="feature-icon">✅</span> 长处解析</div>
+        <div class="feature-item"><span class="feature-icon">⚠️</span> 短板避雷</div>
+      </div>
+      <p style="font-size:14px;color:var(--text-sub);margin:12px 0;">
+        ⏱ 共 80 题 | 预计用时 15-20 分钟 | 可返回修改
+      </p>
+      <button class="btn btn-primary btn-block" id="btn-start" disabled>
+        开始测试
+      </button>
+      <p id="cover-hint" style="font-size:13px;color:var(--danger);text-align:center;margin-top:10px;display:none;">
+        ⚠ 请填写所有信息后再开始
+      </p>
+    </div>
+  </div>
+
+  <!-- ==================== 第2页：答题页 ==================== -->
+  <div class="page" id="page-quiz">
+    <!-- 进度条 -->
+    <div class="progress-wrap">
+      <div class="progress-info">
+        <span id="progress-text">第 1-8 / 80 题</span>
+        <span id="progress-pct">0%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progress-fill" style="width: 0%;"></div>
+      </div>
+    </div>
+
+    <!-- 题目容器 -->
+    <div class="card" id="quiz-card">
+      <div id="quiz-questions"></div>
+
+      <!-- 导航按钮 -->
+      <div class="nav-buttons">
+        <button class="btn btn-outline" id="btn-prev" disabled>← 上一页</button>
+        <button class="btn btn-primary" id="btn-next">下一页 →</button>
+      </div>
+    </div>
+
+    <!-- 提交按钮（最后一页才显示） -->
+    <div style="text-align:center;display:none;" id="submit-wrap">
+      <button class="btn btn-primary btn-block" id="btn-submit">
+        ✨ 提交答案，查看报告
+      </button>
+      <p style="font-size:13px;color:var(--text-sub);margin-top:8px;">
+        提交后不可修改，请确认所有题目已作答
+      </p>
+    </div>
+  </div>
+
+  <!-- ==================== 第3页：报告页 ==================== -->
+  <div class="page" id="page-report">
+    <div id="report-content"></div>
+    <button class="btn btn-export" id="btn-export" title="导出PDF报告">
+      📄 导出PDF
+    </button>
+  </div>
+
+</div>
+
+<script>
+// ===== 全局状态 =====
+const state = {
+  userInfo: null,          // { name, age, grade, date }
+  answers: {},             // { 1: 5, 2: 3, ... } 题号→得分
+  currentPage: 0,          // 当前答题页索引
+  questionsPerPage: 6,     // 每页题目数
+  mbtiScores: null,        // { E:0, I:0, S:0, N:0, T:0, F:0, J:0, P:0 }
+  hollandScores: null,     // { R:0, I:0, A:0, S:0, E:0, C:0 }
+  abilityScores: null,     // { logic:0, language:0, creative:0, manage:0, social:0, hands:0 }
+};
+
+// ===== 页面切换 =====
+function switchPage(pageId) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(pageId).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ===== 封面页逻辑 =====
+const inputName = document.getElementById('input-name');
+const inputAge = document.getElementById('input-age');
+const inputGrade = document.getElementById('input-grade');
+const btnStart = document.getElementById('btn-start');
+const coverHint = document.getElementById('cover-hint');
+
+function validateCover() {
+  const valid = inputName.value.trim() !== ''
+    && inputAge.value !== ''
+    && parseInt(inputAge.value) >= 14
+    && parseInt(inputAge.value) <= 25
+    && inputGrade.value !== '';
+  btnStart.disabled = !valid;
+  coverHint.style.display = valid ? 'none' : 'block';
+}
+
+[inputName, inputAge, inputGrade].forEach(el => {
+  el.addEventListener('input', validateCover);
+  el.addEventListener('change', validateCover);
+});
+
+btnStart.addEventListener('click', () => {
+  state.userInfo = {
+    name: inputName.value.trim(),
+    age: parseInt(inputAge.value),
+    grade: inputGrade.value,
+    date: new Date().toLocaleDateString('zh-CN', { year:'numeric', month:'long', day:'numeric' })
+  };
+  initQuiz();
+  switchPage('page-quiz');
+});
+
+// ===== 尝试恢复进度 =====
+function tryRestoreProgress() {
+  const saved = localStorage.getItem('quiz_progress');
+  if (saved) {
+    try {
+      const data = JSON.parse(saved);
+      if (data.userInfo && data.answers) {
+        return data;
+      }
+    } catch(e) {}
+  }
+  return null;
+}
+
+// ===== 答题页逻辑 =====
+// ===== 题库数据 =====
+const QUESTIONS = [
+  // ===== MBTI 维度一：E/I（题1-10） =====
+  { id:1,  type:'mbti', dim:'EI', text:'周末休息时，你更愿意……', optA:'和朋友出门聚会、运动', optB:'在家看书、追剧、独处' },
+  { id:2,  type:'mbti', dim:'EI', text:'课堂上被老师提问时，你的反应是……', optA:'感到兴奋，想表达自己的想法', optB:'感到紧张，希望赶紧回答完坐下' },
+  { id:3,  type:'mbti', dim:'EI', text:'遇到学习难题时，你的第一反应是……', optA:'立刻找同学或老师讨论', optB:'先自己琢磨，实在不会再求助别人' },
+  { id:4,  type:'mbti', dim:'EI', text:'参加完班级聚会或集体活动后，你通常……', optA:'精力满满，还想继续玩', optB:'感到身心疲惫，需要独处充电' },
+  { id:5,  type:'mbti', dim:'EI', text:'认识新朋友时，你通常……', optA:'觉得新鲜有趣，主动搭话', optB:'有些拘谨，等对方先开口' },
+  { id:6,  type:'mbti', dim:'EI', text:'课间十分钟，你更喜欢……', optA:'出教室走动、和同学聊天', optB:'坐在座位上看看书或写作业' },
+  { id:7,  type:'mbti', dim:'EI', text:'班级活动中，你倾向于……', optA:'当组织者或积极参与其中', optB:'安静配合，做个旁观者' },
+  { id:8,  type:'mbti', dim:'EI', text:'长时间独处时，你会感到……', optA:'无聊，想找人交流', optB:'放松，享受安静的时光' },
+  { id:9,  type:'mbti', dim:'EI', text:'心情不好的时候，你更倾向于……', optA:'找朋友吐槽、一起出去散心', optB:'自己听歌、散步，慢慢消化情绪' },
+  { id:10, type:'mbti', dim:'EI', text:'在小组讨论中表达观点时，你倾向于……', optA:'当面说出来，不怕和别人争论', optB:'尽量不引发矛盾，会仔细斟酌措辞' },
+
+  // ===== MBTI 维度二：S/N（题11-20） =====
+  { id:11, type:'mbti', dim:'SN', text:'学习新知识时，你更关注……', optA:'具体的知识点和操作步骤', optB:'知识点之间的关联和背后的规律' },
+  { id:12, type:'mbti', dim:'SN', text:'看电影或小说时，你更在意……', optA:'具体的故事情节和细节', optB:'故事的寓意、主题和深层含义' },
+  { id:13, type:'mbti', dim:'SN', text:'规划学习时，你倾向于……', optA:'写清楚每天具体做什么', optB:'只定大方向，具体细节灵活调整' },
+  { id:14, type:'mbti', dim:'SN', text:'解数学题时，你更擅长……', optA:'套用公式、按步骤一步步计算', optB:'找简便方法、发散思路找多种解法' },
+  { id:15, type:'mbti', dim:'SN', text:'描述一件事情时，你习惯……', optA:'说清楚具体的时间、地点和细节', optB:'讲整体的感受和核心观点' },
+  { id:16, type:'mbti', dim:'SN', text:'记笔记时，你倾向于……', optA:'一字一句抄下老师讲的重点', optB:'只记关键词，课后自己总结归纳' },
+  { id:17, type:'mbti', dim:'SN', text:'做实验或手工时，你更在意……', optA:'严格按照步骤操作，确保结果准确', optB:'尝试不同的方法，探索新的可能' },
+  { id:18, type:'mbti', dim:'SN', text:'看待一个问题时，你更关注……', optA:'当下实际的情况和眼前的解决方法', optB:'长远可能的发展和未来的影响' },
+  { id:19, type:'mbti', dim:'SN', text:'记单词或公式时，你更擅长……', optA:'反复抄写、通过实际运用来记忆', optB:'联想记忆、找规律来帮助记忆' },
+  { id:20, type:'mbti', dim:'SN', text:'评价一个计划时，你更看重……', optA:'能不能落地执行、是否切实可行', optB:'有没有创意、未来有没有发展潜力' },
+
+  // ===== MBTI 维度三：T/F（题21-30） =====
+  { id:21, type:'mbti', dim:'TF', text:'和同学闹矛盾时，你首先……', optA:'从对错和道理的角度分析问题', optB:'从双方的感受和情绪出发考虑问题' },
+  { id:22, type:'mbti', dim:'TF', text:'评价一份作业或作品时，你更看重……', optA:'质量、正确率和逻辑严谨性', optB:'付出的努力和用心的程度' },
+  { id:23, type:'mbti', dim:'TF', text:'小组合作中有人拖后腿，你会……', optA:'直接指出问题，要求对方改进', optB:'先理解原因，委婉地提醒对方' },
+  { id:24, type:'mbti', dim:'TF', text:'做重要选择（如选科）时，你更在意……', optA:'客观利弊分析，选择最优方案', optB:'自己的兴趣感受，以及身边人的意见' },
+  { id:25, type:'mbti', dim:'TF', text:'给别人提意见时，你习惯……', optA:'直接说问题，不绕弯子', optB:'先肯定对方的优点，再委婉说不足' },
+  { id:26, type:'mbti', dim:'TF', text:'面对考试成绩，你更在意……', optA:'分数本身和排名变化', optB:'自己的努力有没有得到回报' },
+  { id:27, type:'mbti', dim:'TF', text:'朋友向你求助时，你倾向于……', optA:'先判断事情是否合理，再决定帮不帮', optB:'先顾及朋友的感受，尽量帮忙' },
+  { id:28, type:'mbti', dim:'TF', text:'遇到不公平的事情，你倾向于……', optA:'据理力争，维护规则和公平', optB:'先安抚大家的情绪，再慢慢解决' },
+  { id:29, type:'mbti', dim:'TF', text:'解决问题时，你主要依赖……', optA:'理性分析和逻辑推理', optB:'内心感受和他人的建议' },
+  { id:30, type:'mbti', dim:'TF', text:'对于学习中的竞争，你的感受是……', optA:'有动力，能促进自己进步', optB:'有压力，不想因此破坏同学关系' },
+
+  // ===== MBTI 维度四：J/P（题31-40） =====
+  { id:31, type:'mbti', dim:'JP', text:'完成作业的习惯是……', optA:'提前规划，尽早完成', optB:'临近截止时间再做，那时效率反而高' },
+  { id:32, type:'mbti', dim:'JP', text:'你的书包和书桌通常是……', optA:'整整齐齐，东西有固定位置', optB:'有点乱，但自己总能找到需要的东西' },
+  { id:33, type:'mbti', dim:'JP', text:'面对周末的安排，你倾向于……', optA:'提前就安排好具体行程', optB:'走到哪算哪，随机安排' },
+  { id:34, type:'mbti', dim:'JP', text:'学习任务没完成时，你会……', optA:'感到焦虑，心里总惦记着', optB:'不太焦虑，晚点做完也没关系' },
+  { id:35, type:'mbti', dim:'JP', text:'考前复习，你习惯……', optA:'按复习计划逐章系统梳理', optB:'看重点、刷题，灵活调整复习内容' },
+  { id:36, type:'mbti', dim:'JP', text:'生活中你更喜欢……', optA:'一切尽在掌握、有确定感', optB:'充满未知、有新鲜感' },
+  { id:37, type:'mbti', dim:'JP', text:'面对突发状况，你的第一反应是……', optA:'烦躁，不喜欢计划被打乱', optB:'觉得新鲜，想尝试新的解决方法' },
+  { id:38, type:'mbti', dim:'JP', text:'小组合作时，你倾向于……', optA:'提前定好分工和截止时间', optB:'边做边商量，灵活调整' },
+  { id:39, type:'mbti', dim:'JP', text:'假期的学习安排，你倾向于……', optA:'制定详细的学习计划表', optB:'凭状态学习，想学的时候再学' },
+  { id:40, type:'mbti', dim:'JP', text:'完成一件事之后，你的感受是……', optA:'轻松，目标完成了', optB:'不舍，还想再完善一下细节' },
+
+  // ===== 霍兰德 R型 - 现实型（题41-47） =====
+  { id:41, type:'holland', cat:'R', text:'我喜欢动手组装模型、拼图或修理小家电' },
+  { id:42, type:'holland', cat:'R', text:'我对操作无人机、机器人或电子设备感兴趣' },
+  { id:43, type:'holland', cat:'R', text:'我喜欢在户外进行体力活动，如运动、野外探索' },
+  { id:44, type:'holland', cat:'R', text:'我喜欢种植植物、照顾小动物或做手工' },
+  { id:45, type:'holland', cat:'R', text:'我对建筑工地、机械运作或交通工具感兴趣' },
+  { id:46, type:'holland', cat:'R', text:'我喜欢用工具解决实际问题，如修自行车、组装家具' },
+  { id:47, type:'holland', cat:'R', text:'比起理论学习，我更喜欢亲自动手操作的课程' },
+
+  // ===== 霍兰德 I型 - 研究型（题48-54） =====
+  { id:48, type:'holland', cat:'I', text:'我喜欢解决数学题或逻辑推理问题' },
+  { id:49, type:'holland', cat:'I', text:'我对科学实验、自然现象充满好奇心' },
+  { id:50, type:'holland', cat:'I', text:'我喜欢看科普纪录片或阅读科学类文章' },
+  { id:51, type:'holland', cat:'I', text:'遇到不懂的问题，我会主动查阅资料深入研究' },
+  { id:52, type:'holland', cat:'I', text:'我对编程、解谜游戏或发明创造感兴趣' },
+  { id:53, type:'holland', cat:'I', text:'我喜欢思考宇宙、生命科学等深奥的问题' },
+  { id:54, type:'holland', cat:'I', text:'比起重复性工作，我更喜欢需要深入思考的任务' },
+
+  // ===== 霍兰德 A型 - 艺术型（题55-61） =====
+  { id:55, type:'holland', cat:'A', text:'我喜欢绘画、摄影、设计或手工创作' },
+  { id:56, type:'holland', cat:'A', text:'我喜欢写诗、写故事或写日记来表达内心想法' },
+  { id:57, type:'holland', cat:'A', text:'我对唱歌、跳舞、表演或乐器演奏感兴趣' },
+  { id:58, type:'holland', cat:'A', text:'我喜欢用视频、海报或新媒体方式表达创意' },
+  { id:59, type:'holland', cat:'A', text:'我经常被一首歌、一幅画或一段文字深深打动' },
+  { id:60, type:'holland', cat:'A', text:'我喜欢按照自己的审美布置房间或搭配服装' },
+  { id:61, type:'holland', cat:'A', text:'比起遵守规则，我更喜欢用独特的方式表达自己' },
+
+  // ===== 霍兰德 S型 - 社会型（题62-68） =====
+  { id:62, type:'holland', cat:'S', text:'我喜欢倾听朋友的烦恼并给予安慰' },
+  { id:63, type:'holland', cat:'S', text:'我乐于参加志愿服务或社区公益活动' },
+  { id:64, type:'holland', cat:'S', text:'我对成为老师、心理咨询师或医生感兴趣' },
+  { id:65, type:'holland', cat:'S', text:'我喜欢帮助同学解决学习或生活上的困难' },
+  { id:66, type:'holland', cat:'S', text:'在团队中，我愿意充当沟通桥梁、化解矛盾' },
+  { id:67, type:'holland', cat:'S', text:'我喜欢组织班级活动、主持讨论或团建' },
+  { id:68, type:'holland', cat:'S', text:'我感到帮助他人成长和进步是很有意义的事' },
+
+  // ===== 霍兰德 E型 - 企业型（题69-75） =====
+  { id:69, type:'holland', cat:'E', text:'我喜欢在公开场合讲话、演讲或辩论' },
+  { id:70, type:'holland', cat:'E', text:'我对挑战高难度任务充满热情' },
+  { id:71, type:'holland', cat:'E', text:'我对创业、商业或赚钱的话题感兴趣' },
+  { id:72, type:'holland', cat:'E', text:'在团队中，我愿意承担领导责任、做决策' },
+  { id:73, type:'holland', cat:'E', text:'我喜欢说服他人接受自己的观点或想法' },
+  { id:74, type:'holland', cat:'E', text:'我关注财经新闻、商业案例或成功人士的故事' },
+  { id:75, type:'holland', cat:'E', text:'我愿意冒险尝试新事物，相信高风险高回报' },
+
+  // ===== 霍兰德 C型 - 常规型（题76-80） =====
+  { id:76, type:'holland', cat:'C', text:'我喜欢整理物品、归类文件或数据' },
+  { id:77, type:'holland', cat:'C', text:'做事时我喜欢按照规则和流程，不喜欢混乱' },
+  { id:78, type:'holland', cat:'C', text:'我喜欢做详细的计划、安排日程和管理时间' },
+  { id:79, type:'holland', cat:'C', text:'我对记账、管理数据或使用Excel表格感兴趣' },
+  { id:80, type:'holland', cat:'C', text:'我喜欢有规律、有秩序的工作环境' }
+];
+
+// ===== 答题系统 =====
+const Q_PER_PAGE = 8;          // 每页8题，共10页
+const TOTAL_PAGES = Math.ceil(QUESTIONS.length / Q_PER_PAGE);
+
+function getPageQuestions(pageIdx) {
+  const start = pageIdx * Q_PER_PAGE;
+  return QUESTIONS.slice(start, start + Q_PER_PAGE);
+}
+
+function renderQuizPage(pageIdx) {
+  state.currentPage = pageIdx;
+  const qs = getPageQuestions(pageIdx);
+  const container = document.getElementById('quiz-questions');
+  let html = '';
+
+  qs.forEach(q => {
+    const selected = state.answers[q.id] || 0;
+    if (q.type === 'mbti') {
+      // MBTI：左右两极选项 + 5级量表
+      html += `<div class="question-block" id="q-block-${q.id}">
+        <div class="question-num">第 ${q.id} 题 / 共 80 题</div>
+        <div class="question-text">${q.text}</div>
+        <div class="options">
+          <button class="option-btn${selected===5?' selected':''}" data-qid="${q.id}" data-val="5" title="完全符合左侧">完全符合左侧</button>
+          <button class="option-btn${selected===4?' selected':''}" data-qid="${q.id}" data-val="4" title="比较符合左侧">比较符合左侧</button>
+          <button class="option-btn${selected===3?' selected':''}" data-qid="${q.id}" data-val="3" title="中立">中立</button>
+          <button class="option-btn${selected===2?' selected':''}" data-qid="${q.id}" data-val="2" title="比较符合右侧">比较符合右侧</button>
+          <button class="option-btn${selected===1?' selected':''}" data-qid="${q.id}" data-val="1" title="完全符合右侧">完全符合右侧</button>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:12px;color:var(--text-sub);">
+          <span>🅰 ${q.optA}</span>
+          <span>🅱 ${q.optB}</span>
+        </div>
+      </div>`;
+    } else {
+      // 霍兰德：单一陈述 + 5级喜欢程度
+      html += `<div class="question-block" id="q-block-${q.id}">
+        <div class="question-num">第 ${q.id} 题 / 共 80 题</div>
+        <div class="question-text">${q.text}</div>
+        <div class="options">
+          <button class="option-btn${selected===5?' selected':''}" data-qid="${q.id}" data-val="5">非常喜欢</button>
+          <button class="option-btn${selected===4?' selected':''}" data-qid="${q.id}" data-val="4">比较喜欢</button>
+          <button class="option-btn${selected===3?' selected':''}" data-qid="${q.id}" data-val="3">一般</button>
+          <button class="option-btn${selected===2?' selected':''}" data-qid="${q.id}" data-val="2">不太喜欢</button>
+          <button class="option-btn${selected===1?' selected':''}" data-qid="${q.id}" data-val="1">非常不喜欢</button>
+        </div>
+      </div>`;
+    }
+  });
+
+  container.innerHTML = html;
+
+  // 绑定选项点击事件
+  container.querySelectorAll('.option-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const qid = parseInt(btn.dataset.qid);
+      const val = parseInt(btn.dataset.val);
+      state.answers[qid] = val;
+
+      // 更新该题所有按钮样式
+      const block = document.getElementById(`q-block-${qid}`);
+      block.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+
+      // 保存进度
+      saveProgress();
+      updateProgress();
+    });
+  });
+
+  // 更新导航按钮
+  updateNavButtons();
+  updateProgress();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function updateNavButtons() {
+  const btnPrev = document.getElementById('btn-prev');
+  const btnNext = document.getElementById('btn-next');
+  const submitWrap = document.getElementById('submit-wrap');
+
+  btnPrev.disabled = state.currentPage === 0;
+  btnPrev.style.visibility = state.currentPage === 0 ? 'hidden' : 'visible';
+
+  const isLastPage = state.currentPage >= TOTAL_PAGES - 1;
+  btnNext.style.display = isLastPage ? 'none' : 'inline-block';
+  submitWrap.style.display = isLastPage ? 'block' : 'none';
+}
+
+function updateProgress() {
+  const answered = Object.keys(state.answers).length;
+  const total = QUESTIONS.length;
+  const pct = Math.round((answered / total) * 100);
+
+  document.getElementById('progress-text').textContent =
+    `第 ${state.currentPage * Q_PER_PAGE + 1}-${Math.min((state.currentPage + 1) * Q_PER_PAGE, total)} / ${total} 题`;
+  document.getElementById('progress-pct').textContent = `${pct}%`;
+  document.getElementById('progress-fill').style.width = pct + '%';
+}
+
+function saveProgress() {
+  localStorage.setItem('quiz_progress', JSON.stringify({
+    userInfo: state.userInfo,
+    answers: state.answers,
+    currentPage: state.currentPage
+  }));
+}
+
+// 导航事件
+document.getElementById('btn-prev').addEventListener('click', () => {
+  if (state.currentPage > 0) renderQuizPage(state.currentPage - 1);
+});
+document.getElementById('btn-next').addEventListener('click', () => {
+  if (state.currentPage < TOTAL_PAGES - 1) renderQuizPage(state.currentPage + 1);
+});
+
+// 提交
+document.getElementById('btn-submit').addEventListener('click', () => {
+  const unanswered = QUESTIONS.filter(q => !state.answers[q.id]);
+  if (unanswered.length > 0) {
+    alert(`还有 ${unanswered.length} 道题未作答，请检查后再提交。`);
+    // 跳转到第一道未答题所在页
+    const firstUnanswered = unanswered[0].id;
+    const page = Math.floor((firstUnanswered - 1) / Q_PER_PAGE);
+    renderQuizPage(page);
+    return;
+  }
+  if (confirm('确定提交答案吗？提交后将无法修改。')) {
+    localStorage.removeItem('quiz_progress');
+    calculateScores();
+    renderReport();
+    switchPage('page-report');
+    // 延迟渲染图表（等 DOM 就绪）
+    setTimeout(renderCharts, 300);
+  }
+});
+
+function initQuiz() {
+  // 尝试恢复进度
+  const saved = tryRestoreProgress();
+  if (saved && Object.keys(saved.answers).length > 0) {
+    if (confirm(`检测到之前的答题进度（已完成 ${Object.keys(saved.answers).length}/${QUESTIONS.length} 题），是否继续？`)) {
+      state.answers = saved.answers;
+      state.currentPage = saved.currentPage || 0;
+      renderQuizPage(state.currentPage);
+      return;
+    } else {
+      localStorage.removeItem('quiz_progress');
+    }
+  }
+  renderQuizPage(0);
+}
+
+// ===== 计分引擎 =====
+function calculateScores() {
+  // --- MBTI 计分 ---
+  const mbti = { E:0, I:0, S:0, N:0, T:0, F:0, J:0, P:0 };
+  QUESTIONS.filter(q => q.type === 'mbti').forEach(q => {
+    const val = state.answers[q.id] || 3;
+    if (q.dim === 'EI') { mbti.E += val; mbti.I += (6 - val); }
+    if (q.dim === 'SN') { mbti.S += val; mbti.N += (6 - val); }
+    if (q.dim === 'TF') { mbti.T += val; mbti.F += (6 - val); }
+    if (q.dim === 'JP') { mbti.J += val; mbti.P += (6 - val); }
+  });
+  state.mbtiScores = mbti;
+
+  // 计算 MBTI 类型
+  state.mbtiType = '';
+  state.mbtiType += mbti.E >= mbti.I ? 'E' : 'I';
+  state.mbtiType += mbti.S >= mbti.N ? 'S' : 'N';
+  state.mbtiType += mbti.T >= mbti.F ? 'T' : 'F';
+  state.mbtiType += mbti.J >= mbti.P ? 'J' : 'P';
+
+  // MBTI 维度百分比（用于雷达图）
+  state.mbtiPcts = {
+    'E/I': Math.round((mbti.E / (mbti.E + mbti.I)) * 100),
+    'S/N': Math.round((mbti.S / (mbti.S + mbti.N)) * 100),
+    'T/F': Math.round((mbti.T / (mbti.T + mbti.F)) * 100),
+    'J/P': Math.round((mbti.J / (mbti.J + mbti.P)) * 100),
+  };
+
+  // --- 霍兰德计分 ---
+  const holl = { R:0, I:0, A:0, S:0, E:0, C:0 };
+  QUESTIONS.filter(q => q.type === 'holland').forEach(q => {
+    holl[q.cat] += (state.answers[q.id] || 3);
+  });
+  state.hollandScores = holl;
+
+  // 霍兰德前三代码
+  const sorted = Object.entries(holl).sort((a,b) => b[1] - a[1]);
+  state.hollandCode = sorted.slice(0, 3).map(e => e[0]).join('');
+
+  // 霍兰德百分比（用于雷达图）
+  const hMax = Math.max(...Object.values(holl), 1);
+  state.hollandPcts = {};
+  Object.keys(holl).forEach(k => {
+    state.hollandPcts[k] = Math.round((holl[k] / hMax) * 100);
+  });
+
+  // --- 六大职业能力计算（基于 MBTI + 霍兰德 加权） ---
+  state.abilityScores = {
+    '逻辑推理':   Math.round((mbti.T / 50) * 40 + (holl.I / 35) * 60),
+    '语言表达':   Math.round((mbti.E / 50) * 40 + (holl.A / 35) * 30 + (holl.E / 35) * 30),
+    '创造力':     Math.round((mbti.N / 50) * 40 + (holl.A / 35) * 60),
+    '组织管理':   Math.round((mbti.J / 50) * 35 + (holl.E / 35) * 35 + (holl.C / 35) * 30),
+    '人际交往':   Math.round((mbti.F / 50) * 40 + (holl.S / 35) * 60),
+    '动手实践':   Math.round((mbti.S / 50) * 40 + (holl.R / 35) * 60),
+  };
+
+  // 确保不超过 100
+  Object.keys(state.abilityScores).forEach(k => {
+    state.abilityScores[k] = Math.min(100, state.abilityScores[k]);
+  });
+
+  console.log('计分完成', { mbtiType: state.mbtiType, hollandCode: state.hollandCode });
+}
+
+// ===== MBTI 类型数据库（丰富版） =====
+const MBTI_TYPES = {
+  'INTJ': {
+    name:'建筑师', typeCN:'战略型思想家',
+    desc:'你是一位富有战略眼光的独立思考者。你喜欢制定长远计划，对复杂问题有独到的见解。在学习中你善于系统性地掌握知识，不太喜欢过多的社交干扰。',
+    detail:'作为INTJ型人格，你拥有罕见的"战略规划+独立思考"双重天赋。你在面对问题时习惯于从全局出发，先构建完整的认知框架，再深入细节。你不太满足于表面的知识，总是追问"为什么"和"背后是什么"。在班级中，你可能不是最活跃的那个人，但往往是最有洞察力的观察者。你对自己的要求很高，追求知识和能力上的不断精进，这种内在驱动力会让你在学术和研究领域取得突出成就。需要注意的是，你的独立思考有时可能被误解为"不合群"，但实际上你只是更享受深度而非广度的人际关系。',
+    learning:'你适合自主学习模式，喜欢按照自己的节奏深入钻研感兴趣的科目。传统课堂可能让你觉得节奏太慢——你可以在课后自行拓展阅读和超前学习。你特别善长构建知识体系，建议用思维导图或知识框架图来整理知识点。在小组合作中，你会是那个默默完成最核心部分的人。',
+    examples:'钱学森（中国航天之父，战略思维与系统工程的典范）、爱因斯坦（理论物理学家，INTJ的典型代表）',
+    strengthDetail:[
+      { title:'战略规划能力强', desc:'你天生善于看到"全景图"，能够在复杂信息中提炼出核心框架。在选科、填报志愿等人生重要决策上，你能做出经过深思熟虑的选择。面对高考这种长线备战，你的规划能力将确保你每一步都走得扎实。' },
+      { title:'独立思考与深刻见解', desc:'你不轻易接受别人的观点，习惯自己分析和验证。这种批判性思维在理科学习、议论文写作中优势明显——你能看到别人看不到的角度。' },
+      { title:'系统性学习能力', desc:'你不满足于零散知识点，而是追求构建完整的知识体系。这种学习方式让你在综合题、跨学科题目上表现突出。' },
+      { title:'自律性与目标感', desc:'一旦确定目标，你会展现出惊人的自律和坚持。不需要太多外部督促，内在驱动力就能支撑你走很远。' }
+    ],
+    weaknessDetail:[
+      { title:'完美主义倾向', desc:'你对自己要求过高，有时会因为追求完美而拖延。建议设定"足够好"的标准，学会在截止时间前先完成再优化。' },
+      { title:'情感表达不够直接', desc:'你可能不太擅长表达温暖和关心，容易被误解为冷淡。在团队合作和人际交往中，有意识地多给一些正面反馈会很有帮助。' },
+      { title:'对他人期望过高', desc:'你习惯了自己的高标准，容易对别人的"不够好"感到失望。学会理解每个人的节奏和风格不同，是成长的重要一课。' }
+    ],
+    avoid:['避免选择需要大量重复性社交和繁琐行政事务的专业','在团队合作中，注意主动分享你的想法和进度，避免让队友感到"被排除在外"','在高考志愿填报时，不要只考虑专业排名，也要关注学校和城市的文化氛围是否适合你的性格']
+  },
+  'INTP': {
+    name:'逻辑学家', typeCN:'创新型分析者',
+    desc:'你天生对世界的运行规律充满好奇。你喜欢独立思考、探索理论，享受解决复杂智力难题的过程。你的思维灵活而深刻，常能发现别人看不到的联系。',
+    detail:'INTP是十六种类型中最具"纯粹智力好奇心"的类型。你像一个永远停不下来的思想探险家，对新鲜的理论和复杂的逻辑问题抱有极大的热情。你的大脑总是在自动连接各个知识点，形成独特而深刻的理解。在课堂上，你可能看起来心不在焉，实际上你的思维正在高速运转——也许正在把一个数学概念和一个物理现象在脑中做类比。你不太喜欢死记硬背和机械重复，但当遇到真正感兴趣的难题时，你可以废寝忘食地钻研。你的创造力不在于"画一幅画"，而在于"发现一个别人未曾想到的连接点"。',
+    learning:'你的学习模式是"兴趣驱动型"——感兴趣的科目可以学得非常深入，不感兴趣的则容易敷衍。建议尽量把每个科目和你感兴趣的点建立联系（比如用物理学的思维去理解地理现象）。你适合参与学科竞赛和科研项目，因为挑战性的问题能激发你的最佳状态。注意培养实践能力：你的理论思维很强，但如果不动手验证，可能停留在"纸上谈兵"。',
+    examples:'刘慈欣（《三体》作者，将科学理论与宏大叙事完美结合的INTP）、庄子（中国古代思想家，逻辑思辨与哲学想象的典范）',
+    strengthDetail:[
+      { title:'逻辑分析与抽象思维', desc:'你能快速抓住问题的本质，善于从复杂信息中提炼出核心逻辑。在数理化、计算机等需要抽象思维的学科上有天然优势。你不仅仅满足于"解题"，更想理解"为什么这样解"。' },
+      { title:'知识整合与创新能力', desc:'你的大脑像一张巨大的知识网络，不同领域的信息会自动连接。这种跨领域整合能力是创新和科研的核心竞争力。' },
+      { title:'深度专注力', desc:'当遇到真正感兴趣的问题时，你能进入"心流"状态，持续专注数小时而不知疲倦。这种深度工作的能力在需要长期钻研的领域极为宝贵。' }
+    ],
+    weaknessDetail:[
+      { title:'执行与跟进能力偏弱', desc:'你的思维总是跑在前面，但实际行动可能跟不上。建议养成做计划、设截止时间的习惯，把大目标拆成小步骤一步步执行。' },
+      { title:'社交场合心不在焉', desc:'在小组讨论或班级活动中，你可能因为沉浸在自己的思考中而显得疏离。有意识地参与集体活动，即使一开始不太适应，也会对人际交往有帮助。' },
+      { title:'理论与实践的鸿沟', desc:'你热衷于理解和分析，但有时缺乏"动手试试"的动力。对于需要动手验证的知识（如实验课），建议强制自己先做再想。' }
+    ],
+    avoid:['避免选择纯执行性、缺乏智力挑战的专业（如纯行政、纯销售类）','注意培养时间管理习惯，避免因为"太投入"而忽略其他科目','在高考选科时，如果选择偏理组合会很适合，但如果选择偏文方向，建议培养对文字材料的系统整理能力']
+  },
+  'ENTJ': {
+    name:'指挥官', typeCN:'领导型决策者',
+    desc:'你是天生的领导者，善于制定目标并带领团队前进。你果断、自信，在面对挑战时展现出强大的组织能力和执行力。',
+    detail:'ENTJ是天生的统帅。你不仅有宏伟的目标，更有实现目标的具体计划和强大执行力。在班级里，你可能是那个自然被推选为班长或项目负责人的角色——不是因为你想出风头，而是因为大家觉得"跟你走能成事"。你的思维既有高度又有效率：你能快速评估局势、制定策略、分配资源、推动执行。你不太有耐心处理拖沓和低效，有时候这种"雷厉风行"会被误解为"强势"。但实际上，你的驱动力来自对"做成事情"的渴望，而非对他人的控制欲。在高考备战中，你是那个能制定清晰复习计划并严格执行的人。',
+    learning:'你的学习方式是"目标导向+高效执行"。你适合给自己设定明确的分数目标和计划时间表。你不喜欢模糊和散漫的学习方式——清晰的里程碑和时间节点能让你的效率最大化。在小组学习中，你天然会担任组织者和推动者的角色。注意：你的效率追求有时会让学习变得功利化，建议在感兴趣的领域保留一些"无用之学"的探索空间。',
+    examples:'任正非（华为创始人，战略眼光与强大执行力的典范）、撒切尔夫人（英国前首相，ENTJ"铁娘子"的代表）',
+    strengthDetail:[
+      { title:'卓越的领导与组织能力', desc:'你能看到全局、制定策略、带领团队高效执行。在小组项目、班级管理、社团活动中，这个能力让你成为天然的领导者。未来在管理、政治、创业等领域有巨大优势。' },
+      { title:'果断决策力', desc:'面对复杂选择时，你不会犹豫不决。你习惯快速评估利弊、做出判断、采取行动。在高考志愿填报这类关键抉择中，你的这种能力会让你避免"选择困难症"。' },
+      { title:'强大的抗压能力', desc:'你不惧怕挑战和压力，反而在高压环境中更兴奋。高考这种高强度竞争场景，恰好能激发你的最佳状态。' }
+    ],
+    weaknessDetail:[
+      { title:'可能显得过于强势', desc:'你的直接和果断有时候会让性格内向的同学感到压力。学会放慢节奏、多倾听，会让人际关系更顺畅。团队不是军队，有时候慢一点反而快。' },
+      { title:'忽略情感因素', desc:'你习惯从"效率"和"结果"角度思考，容易忽视过程中人的感受。在做决策时，尝试加入"这样做会让大家有什么感受"这个维度。' },
+      { title:'对细节缺乏耐心', desc:'你对大局的把控很强，但对繁琐细节容易失去耐心。建议和注重细节的同学合作（如ISTJ型），优势互补。' }
+    ],
+    avoid:['避免选择需要长期独自埋头苦干、缺乏人际互动和发展空间的专业','注意不要因为自信而忽视他人的专业意见','在团队中，有意识地放权，让别人也有发挥的空间']
+  },
+  'ENTP': {
+    name:'辩论家', typeCN:'创新型挑战者',
+    desc:'你思维敏捷、口才出众，享受思想的碰撞。你对新鲜事物充满好奇，善于从不同角度看待问题，是天生的创新者。',
+    detail:'ENTP是十六种类型中最擅长"头脑风暴"的类型。你的大脑像一个永不停歇的创意引擎——总能冒出新的想法、新的角度、新的可能性。你喜欢和人辩论，不是为了赢，而是享受思想交锋的过程。在你的世界里，没有什么是"理所当然"的，一切都可以被重新审视和优化。这种特质让你在创新、设计和策略方面有突出的才能。在学习中，你不太喜欢死板的规则和套路，但当老师提出一个开放性问题时，你是第一个举手的人。你的挑战在于"聚焦"——你太容易被新的有趣事物吸引，导致很难在单一领域深耕。',
+    learning:'你的学习需要"多样性"和"挑战感"。单一的刷题模式会让你迅速厌倦——尝试用不同方法解同一道题、把知识点和生活实际联系起来，能维持你的学习兴趣。你非常适合参与辩论赛、科技创新大赛、商业模拟等开放性竞赛。注意：你的思维总是在跳跃，建议养成"先完成一个，再开始下一个"的习惯。',
+    examples:'苏轼（中国文学史上最全才的文人，文诗词画皆精的ENTP代表）、乔布斯（苹果创始人，创新与辩论精神的化身）',
+    strengthDetail:[
+      { title:'思维敏捷与创意无限', desc:'你能快速从一个想法跳到另一个想法，在头脑风暴中产出大量创意。在议论文写作、创新设计、科技竞赛中有明显优势。你总能拿出"别人没想到"的方案。' },
+      { title:'出色的表达与说服能力', desc:'你口才好，善于用逻辑和事实说服他人。在课堂发言、答辩面试、团队汇报等场合表现出色。未来在法律、政治、营销、咨询等领域有巨大潜力。' },
+      { title:'极强的适应力', desc:'你不怕变化，反而在变化中更活跃。面对新环境、新规则、新挑战，你能快速调整策略。这种灵活性在快速变化的时代是非常宝贵的能力。' }
+    ],
+    weaknessDetail:[
+      { title:'专注力与执行力不足', desc:'你的兴趣太广泛，容易"三分钟热度"。建议给自己设定"最小完成单元"——先把手头的事做到一个可交付的状态，再开始新探索。' },
+      { title:'为了辩论而辩论', desc:'你喜欢挑战别人的观点，但有时会忽略争论本身的意义。学会在辩论前问自己"这次讨论的目的是什么"，避免无谓的口舌之争。' },
+      { title:'对常规任务的抵触', desc:'重复性作业和机械性练习会让你感到厌倦。尝试在常规任务中找到自己的乐趣点（比如设计新的解题方法），同时接受"有些事就是需要踏实做完"。' }
+    ],
+    avoid:['避免选择高度重复、缺乏创新空间的专业和职业','注意培养"把一个项目做到底"的耐心和习惯','在团队合作中，注意在创意阶段之后也要参与执行阶段']
+  },
+  'INFJ': {
+    name:'提倡者', typeCN:'理想型洞察者',
+    desc:'你是一个有深度、有远见的理想主义者。你善于洞察人心，关注他人的成长，并希望通过自己的努力让世界变得更好。',
+    detail:'INFJ是十六种类型中最稀有也最复杂的人格之一。你兼具"深刻的洞察力"和"温暖的人文关怀"，既有理性分析能力，又有强大的共情天赋。你像一个安静的灯塔——外表温和沉静，内心却有坚定的信念和宏大的理想。你擅长"读心"，能敏锐地感知他人的情绪和需求，这种能力让你在写作、心理咨询、教育等领域有天然优势。你可能不太喜欢浅层的社交，但渴望有深度的心灵交流。你对自己的人生有很高的期待——不是物质上的成功，而是"意义感"：你希望自己所做的事能对他人、对社会产生积极的改变。',
+    learning:'你的学习需要"意义感"驱动——当你理解了一个知识点"为什么重要""能产生什么影响"，学习动力会大幅提升。你适合深度阅读和主题式学习，而非碎片化刷题。在文科和社科领域，你的洞察力和表达能力会让你脱颖而出。注意：你可能对批评比较敏感，学会把反馈看作"改进的机会"而非"对人的否定"。',
+    examples:'鲁迅（中国现代文学巨匠，深刻洞察社会与人性的INFJ）、甘地（非暴力不合作运动领袖，理想主义与坚持的化身）',
+    strengthDetail:[
+      { title:'深刻的洞察力与共情力', desc:'你能透过表面看到本质，理解他人行为背后的动机和情感。这种能力让你在语文阅读理解、议论文写作、人际沟通中有出色表现。未来在心理学、教育、咨询、文学创作等领域有巨大潜力。' },
+      { title:'坚定的价值观与信念', desc:'你有清晰的内在价值体系，不容易被外界意见左右。面对人生重大选择（如专业方向、职业道路），你能忠于内心做出决策。' },
+      { title:'创造力与执行力的平衡', desc:'INFJ是理想主义者中少有的"能把想法落地"的类型。你既有宏大的愿景，也有实现愿景的计划和行动力。' }
+    ],
+    weaknessDetail:[
+      { title:'容易过度付出导致身心耗竭', desc:'你太在意他人的需求，容易忽视自己的边界。学会说"不"、学会给自己留出独处和充电的时间，对INFJ来说至关重要。' },
+      { title:'对批评比较敏感', desc:'你的理想主义让你对自己的要求很高，别人的批评容易让你全盘否定自己。练习把"批评我的一个观点"和"否定我整个人"区分开来。' },
+      { title:'不善于处理直接冲突', desc:'你天性追求和谐，面对冲突时容易退缩或压抑自己。适度表达自己的不满和需求，是健康关系的基础。' }
+    ],
+    avoid:['避免选择高压、高冲突、纯功利导向的竞争环境','在团队合作中，不要总是一个人扛下所有任务——学会分工和信任他人','注意保护自己的心理健康，定期给自己安排"断开连接"的独处时间']
+  },
+  'INFP': {
+    name:'调停者', typeCN:'理想型创作者',
+    desc:'你内心世界丰富，充满理想和创造力。你重视真实和自我表达，善于用文字或艺术表达情感，对美好事物有敏锐的感知。',
+    detail:'INFP被称为"诗人型"人格。你拥有十六种类型中最丰富的内心世界——那里有理想、有情感、有对美好事物的无限向往。你追求真实和意义，讨厌虚伪和功利。对你来说，做一件"有价值的事"远比做一件"赚钱的事"重要。你有非常强的同理心，能深刻理解他人的痛苦和喜悦——这也是为什么很多INFP在写作、音乐、艺术方面展现出惊人的天赋。你的挑战在于将理想落地：你的内心世界如此宏大美好，但现实世界往往不那么配合。学会在坚持理想的同时，也给现实留一扇门。',
+    learning:'你的学习状态受情绪影响较大——心情好时效率惊人，心情低落时什么都学不进去。建议培养"即使状态不佳也先学10分钟"的习惯，可以让大脑慢慢进入状态。你在需要创造力和共情力的学科（语文、英语、历史、艺术）上有天然优势。建议用"故事化"的方式来学习——把枯燥的知识点编成故事，你的记忆效果会好很多。',
+    examples:'宫崎骏（动画大师，用作品表达深刻人文关怀的INFP）、陶渊明（中国田园诗人之祖，追求内心真实与自由的典范）',
+    strengthDetail:[
+      { title:'创造力与想象力', desc:'你内心有取之不尽的创作素材。在写作、艺术创作、设计等领域，你能产出打动人心的作品。你的作文往往有独特的视角和深刻的情感表达。' },
+      { title:'深度共情与理解力', desc:'你能敏感地察觉他人的情绪变化，并给予温暖的回应。这种能力使你在人际交往中特别受欢迎，未来在教育、心理咨询、社会工作等领域非常匹配。' },
+      { title:'坚定的内在价值观', desc:'你不轻易妥协自己的原则。在人生选择上，你会追随内心而非随波逐流。这种"忠于自我"的品质让你活得真实而有力量。' }
+    ],
+    weaknessDetail:[
+      { title:'理想化导致现实感不足', desc:'你的期望有时过高，当现实不达预期时会感到失落。学会设定"跳一跳够得着"的阶段性小目标，能帮你逐步接近理想。' },
+      { title:'决策困难', desc:'你总是看到每个选项的利弊，导致难以抉择。在选科、选专业等关键节点，建议设定截止时间，收集足够信息后果断决定。' },
+      { title:'逃避现实冲突', desc:'面对不愉快的现实（如成绩不理想、人际关系紧张），你可能倾向于逃避而非直面解决。问题放着不会自己消失——迈出第一步就是最大的胜利。' }
+    ],
+    avoid:['避免高压销售、纯功利导向、缺乏人文关怀的专业环境','学会在理想与现实之间找平衡点：可以有一个"养得起理想"的务实专业，同时保留创作的热爱','注意管理自己的情绪能量，不要把所有负面情绪都内化']
+  },
+  'ENFJ': {
+    name:'主人公', typeCN:'教育家型领导者',
+    desc:'你热情而富有感染力，天生善于激励和引导他人。你关注他人的成长，享受帮助别人发现潜力的过程，是出色的沟通者和组织者。',
+    detail:'ENFJ是天生的教育家和激励者。你有一种独特的魅力——不仅自己能"发光"，还能点燃别人心里的"光"。你真心关心他人的成长，能看到每个人的潜力，并愿意花时间帮助对方变得更好。在班级中，你可能是那个最受欢迎的"知心姐姐/哥哥"——大家有什么事都想找你聊。你的组织能力也很强，能带领团队向共同目标前进，但你和其他领导者（如ENTJ）不同的是：你关注的是"人"，而不仅仅是"事"。你的挑战在于：你太投入于帮助别人，有时会忘了照顾自己。',
+    learning:'你适合在互动中学习——小组讨论、互相教学、参与社团活动，都能激发你的学习热情。你的语言表达能力和感染力让你在文科、社科、教育类学科中有突出表现。注意：不要因为帮助别人复习而牺牲自己的学习时间——学会平衡"助人"和"助己"。',
+    examples:'俞敏洪（新东方创始人，教育家精神的ENFJ典范）、孔子（万世师表，儒家宗师，教育与感召力的最高体现）',
+    strengthDetail:[
+      { title:'感染力与沟通天赋', desc:'你的语言有温度和力量，能打动人心、激发行动。在演讲、主持、教学、团队领导等场合闪闪发光。未来在教育、培训、公关、管理等领域有天然优势。' },
+      { title:'培养他人的能力', desc:'你善于发现别人的闪光点，并帮助他们发挥潜力。在小组合作中，你是那个让大家变得更好的人。' },
+      { title:'组织协调与人际智慧', desc:'你不仅能组织事务，更能"组织人心"。你懂得如何让不同性格的人和谐共处、高效协作。这种能力在任何团队中都非常珍贵。' }
+    ],
+    weaknessDetail:[
+      { title:'过度介入他人的问题', desc:'你的责任感和共情力让你容易把别人的问题变成自己的负担。学会"关心但不背负"——你可以在旁边支持，但每个人的人生终究需要自己面对。' },
+      { title:'忽视自己的需求', desc:'把太多精力花在别人身上，容易忽略自己的身心健康。每周给自己留出"只属于自己的时间"，是保持长期健康的必要条件。' },
+      { title:'回避必要的冲突', desc:'你太追求和谐，有时会回避必要的正面沟通。有些矛盾不处理只会越积越深——及时、温和但坚定地表达不满，是对关系的真正负责。' }
+    ],
+    avoid:['避免长期独处、缺乏人际互动的重复性工作','注意在帮助他人和照顾自己之间找到平衡——你也有被关心的权利','在选专业时，不要完全听从父母的期望，先听听自己内心的声音']
+  },
+  'ENFP': {
+    name:'竞选者', typeCN:'激情型探索者',
+    desc:'你充满热情和创意，对生活抱有无限好奇心。你善于发现可能性，用你的能量和热情感染身边的人，是团队中的灵感源泉。',
+    detail:'ENFP是十六种类型中最具感染力的"快乐病毒"。你对世界充满好奇和热情，几乎对什么都感兴趣。你有一种让周围人感到轻松和快乐的天赋——跟你在一起，沉闷的空气会变得活跃起来。你善于发现每个人身上的闪光点，也善于发现生活中的"可能性"。你的挑战在于"聚焦"：这个世界太有趣了，有趣到你很难长时间专注在一件事情上。你可能同时开启了五六个"兴趣爱好"，但能把每一个都做到很深的可能不多。学会选择、学会深入，是你成长的必经之路。',
+    learning:'多样性是你最好的学习燃料。不要试图用"一坐就是三小时"的方式学习——尝试番茄钟法（学25分钟休息5分钟），在不同科目之间切换。你适合通过跟别人讨论、辩论来巩固知识点。你的优势在于"广度"——你对很多领域都有了解，这在跨学科考试中很有帮助。注意：你的弱项是"深度"——建议选择一到两个你最擅长的科目做到极致。',
+    examples:'李白（盛唐诗人，浪漫与激情的化身）、李白和ENFP的适配度几乎是完美的——他的"天生我材必有用，千金散尽还复来"是ENFP精神的极致表达',
+    strengthDetail:[
+      { title:'热情与感染力', desc:'你的能量能点燃团队。在任何需要创意、沟通和协作的场合，你都是不可或缺的催化剂。你不是那个做出最详细计划的人，但你是那个让计划充满活力的人。' },
+      { title:'创意与视野开阔', desc:'你的知识面广、兴趣多，能从意想不到的地方找到灵感。在需要跨界思维和创新解决方案的领域，你有独特优势。' },
+      { title:'人际连接能力', desc:'你能轻松地和不同类型的人建立友好关系。这种"人际润滑"能力在团队合作、社交网络建设、客户沟通中极为宝贵。' }
+    ],
+    weaknessDetail:[
+      { title:'注意力容易分散', desc:'三分钟热度是你最大的敌人。建议一次只设定1-2个"核心目标"，其他有趣的事先记在"以后再做"的清单上。完成核心目标后再奖励自己去探索。' },
+      { title:'对细节和跟进不够重视', desc:'你的创意很棒，但执行的"最后一公里"往往乏力。建议和注重细节的人合作（如ISTJ型），或者给自己设置"必须交付"的外部监督。' },
+      { title:'有时过于乐观', desc:'你看事情总看到积极面，这是好事，但有时会低估困难。在做重大决策前，找一两个理性务实的朋友帮你做"风险评估"。' }
+    ],
+    avoid:['避免高度结构化、缺乏自由度和变化的工作环境','注意培养"一件事做到底"的习惯——在简历上，一个有深度的项目胜过十个浅尝辄止的兴趣','在专业选择上，建议选一个能容纳多样化兴趣的领域（如传媒、教育、设计等），而不要被一个非常狭窄的专业框死']
+  },
+  'ISTJ': {
+    name:'物流师', typeCN:'务实型执行者',
+    desc:'你是一个值得信赖的实干家。你做事有条理、注重细节，遵守规则和承诺。在学习中你勤奋踏实，一步一个脚印地积累知识。',
+    detail:'ISTJ是社会运转的基石。如果世界少了ISTJ，所有的计划都只是纸上谈兵。你是那种"说了就会做到"的人——你的承诺很重，一旦答应，就会负责到底。在学习上，你可能不是最快的，但一定是最稳的。你的笔记工整、计划明确、执行到位。你喜欢清晰的结构和明确的规则，不确定性和混乱会让你感到不适。你的可靠性让你在任何团队中都是不可或缺的核心成员。你不需要成为舞台中央的那个人——你更享受在幕后把事情做好、做对。这种踏实的力量在高考这种长线作战中是你最大的优势。',
+    learning:'你的学习方式最适合"系统化+重复巩固"。制定清晰的复习计划（哪个时间段复习哪一科、做哪本练习册），然后严格执行。你适合使用错题本、知识清单等工具来确保无遗漏。你的优势在于"滴水穿石"——每天进步一点点，累积下来的成果远超临时抱佛脚。注意：不要因为过于注重细节而丢失全局观——每周留出时间回顾一下自己的整体进度和方向。',
+    examples:'诸葛亮（中国历史上最经典的ISTJ代表——事必躬亲、严谨细致、"鞠躬尽瘁，死而后已"）、稻盛和夫（日本"经营之圣"，务实与坚持的典范）',
+    strengthDetail:[
+      { title:'强烈的责任感与可靠性', desc:'你是最值得信赖的人。老师交代的任务、同学托付的事、自己制定的计划——你都会认真完成。这种品质在任何专业、任何职业中都是核心竞争力。' },
+      { title:'做事有条理、注重细节', desc:'你会注意到别人忽略的细节，并且能把复杂的事情整理得井井有条。在需要严谨性的专业（如医学、会计、工程）中，这是不可替代的品质。' },
+      { title:'踏实的学习态度', desc:'你不投机取巧，相信"一分耕耘一分收获"。在高考这种需要长期坚持的竞争中，你的稳定性是最大的武器。' }
+    ],
+    weaknessDetail:[
+      { title:'对变化的适应较慢', desc:'你喜欢稳定和秩序，面对突然的改变（如考试范围变更、计划被打乱）会感到焦虑。试着练习"灵活应对小变化"——不是所有事都需要完美计划。' },
+      { title:'可能过于保守', desc:'你倾向于选择熟悉和安全的方案，可能错过有价值的尝试。在选科或选专业时，除了考虑"稳妥"，也可以给自己留一个"值得冒险"的选项。' },
+      { title:'不善于表达情感', desc:'你做得多、说得少，容易让人觉得"冷漠"。但其实你的关心都体现在行动里——偶尔用语言表达出来，会让周围人更理解你。' }
+    ],
+    avoid:['避免选择需要频繁应变、快速决策、持续面对不确定性的职业方向','注意不要把"遵守规则"变成"不敢突破"——有时候最稳妥的路未必是最好的路','在团队合作中，主动分享你的想法——你的意见通常都非常靠谱']
+  },
+  'ISFJ': {
+    name:'守卫者', typeCN:'守护型奉献者',
+    desc:'你温暖而可靠，默默关心身边的人。你细心周到，在工作中勤勉认真，是团队中最稳定的支持力量。',
+    detail:'ISFJ是这个世界上的"守护天使"。你们不善言辞、不善自我推销，但你们用行动默默温暖着身边的每一个人。你记得同学的生日、会注意到谁今天心情不好、会在别人需要帮助时第一时间伸出援手。你有很强的人际记忆力和细节敏感度——这让你在学习中能够扎实地掌握知识，在工作中能够妥帖地处理事务。你不追求成为焦点，你追求的是"把事情做好、把人照顾好"。这种低调的力量，是这个浮躁时代最稀缺的品质。在高考备考中，你是那个最稳定的人——不急不躁、稳步推进。',
+    learning:'你适合"稳步推进+重复练习"的学习方式。制定一个清晰的计划，每天按部就班地完成，你的踏实会让你在日积月累中脱颖而出。你在需要记忆力和细致度的学科上有优势。适合做课堂笔记的"高手"——你的笔记工整全面，常常成为同学们的复习宝典。注意：不要因为谦虚而不敢在课堂上展示自己——你的努力值得被看到。',
+    examples:'南丁格尔（现代护理学创始人，ISFJ无私奉献与服务精神的化身）、邓颖超（中国妇女运动先驱，默默坚守与无私付出的一生）',
+    strengthDetail:[
+      { title:'细心周到与责任感', desc:'你会注意到别人忽略的细节——谁的笔记落下了、哪个知识点同学们掌握得不好——然后默默地帮忙解决。在需要细致和耐心的领域（护理、教育、社会工作），你是最合适的人选。' },
+      { title:'温暖而可靠的与人相处', desc:'你不是那种"见面就熟"的社交达人，但你建立的友谊深沉而长久。同学们知道你是一个可以依靠的人。' },
+      { title:'稳定持续的坚持力', desc:'你的词典里没有"放弃"二字。一旦开始做一件事，你会一天一天、一步一步地坚持到底。高考这种长跑，你越跑到后面越有优势。' }
+    ],
+    weaknessDetail:[
+      { title:'不敢为自己发声', desc:'你习惯于默默付出，不习惯表达自己的需求。但你的意见同样重要——在小组讨论、选专业等时刻，勇敢说出自己的想法会给你带来更多机会。' },
+      { title:'不会拒绝', desc:'别人有求于你时，你很难说"不"。但你的时间和精力也是有限的——学会对不那么重要的事温柔地说"这次可能帮不了你"。' },
+      { title:'对批评过于敏感', desc:'你不喜欢冲突，来自他人的批评会让你久久不能释怀。试着把批评当作"对这件事的建议"而非"对你这个人的评价"。' }
+    ],
+    avoid:['避免需要频繁公开发言、自我推销或在高度竞争环境中抢机会的专业方向','不要因为"大家都说好"而选择一个你不真正喜欢的专业——你有自己的想法，只是需要勇气表达','注意：你的价值不需要通过"帮助别人"来证明——你本身就值得被尊重和爱护']
+  },
+  'ESTJ': {
+    name:'总经理', typeCN:'高效型管理者',
+    desc:'你是高效的管理者和组织者。你务实、果断，善于制定规则并确保执行。在团队中你自然承担起领导角色，推动事情落地。',
+    detail:'ESTJ是秩序的缔造者和守护者。你相信规律、效率、责任和成果。在你的世界里，一切都有其正确的位置和做法。你不会花太多时间在抽象的哲学讨论上——你关心的是"怎么做""什么时候做完""做得好不好"。这种务实精神让你在任何组织中都不可或缺。在班级和社团中，你可能是纪律委员、班长或项目总负责人——不是因为你想当官，而是因为别人挑不起这个担子，你挑得起。在高考备考中，你是纪律性最强的人——每天几点起床、几点刷哪一科、几点睡觉，都安排得明明白白，并严格执行。',
+    learning:'你的学习方式需要"结构化+可视化进度"。制定周密的复习计划（建议用Excel或计划本），每天打勾完成的任务会让你获得满足感和动力。你适合"先理解框架再填充内容"的学习方式——先搞清楚这门课的整体结构，再逐步细化。你的执行力是你最大的优势：制定了计划就会做到。注意：偶尔给计划留一些弹性空间，不要因为某一两天的计划没完成就否定自己的努力。',
+    examples:'雍正皇帝（清朝最勤勉的帝王，ESTJ典型——注重效率、整顿吏治、事无巨细）、郭台铭（富士康创始人，高效执行与严格管理的代表）',
+    strengthDetail:[
+      { title:'卓越的组织与管理能力', desc:'你天然懂得如何统筹资源、分配任务、推动执行。在小组作业、班级事务中，你的组织力让事情高效运转。未来在管理、行政、法律、军事等领域有巨大潜力。' },
+      { title:'务实高效、说到做到', desc:'你不喜欢空谈，你关心的是"结果"。一旦承诺了某件事，你会全力以赴去完成。这种"靠谱"的品质在职场中是最受珍视的。' },
+      { title:'强烈的责任心', desc:'你把责任看得很重——答应的事一定要做好，承担的角色一定要尽责。这种品质让你在任何团队中都是"定海神针"。' }
+    ],
+    weaknessDetail:[
+      { title:'可能显得过于强势和严格', desc:'你的高标准和对效率的追求，有时候会让性格偏柔的同学感到压力。学会根据对象调整风格——不是所有人都需要"军事化管理"。' },
+      { title:'不够灵活变通', desc:'你倾向于按照已有规则和方法办事，但有时候最优方案可能不在你的"规则手册"里。尝试偶尔跳出舒适区，用新方法解决旧问题。' },
+      { title:'容易忽视情感因素', desc:'你关注事多于关注人。在做决策时，加入"这样做对团队氛围有什么影响"的考量，会让你成为更完善的领导者。' }
+    ],
+    avoid:['避免选择过于开放、缺乏结构和明确目标的工作环境','注意培养包容和倾听的能力——不同的风格和方法一样可以达成目标','在专业选择上，除了考虑"哪个专业出来好就业"，也想想"哪个专业让我觉得有意义"']
+  },
+  'ESFJ': {
+    name:'执政官', typeCN:'和谐型组织者',
+    desc:'你热情友善，是团队的黏合剂。你关心每个人的感受，善于营造和谐的团队氛围，同时也有出色的组织能力和责任感。',
+    detail:'ESFJ是人际关系的建筑师。你有一种天生的能力——让每个人都感到被关注、被欢迎。你能注意到谁还没有融入讨论、谁今天看起来心情不好，然后自然地过去关心。你的组织能力和人际敏感度完美结合：你组织的活动不仅安排得井井有条，而且每个人都玩得开心。在班级中，你是最受欢迎的"活动策划人"——运动会、班级聚会、毕业旅行，没有你张罗大家就散了。你对传统和规则有天然的尊重，但也懂得在规则内保持人性的温度。你对被需要的感觉很重视——帮助别人、被人需要，是你最重要的动力来源。',
+    learning:'你喜欢在合作和互动中学习——小组讨论、结对互助、参与学习小组，都能让你更有动力。你的组织能力让你很擅长管理学习资料和时间。你喜欢老师明确的指导和反馈——模糊的开放式任务可能会让你没有安全感。注意：不要让"别人怎么看"过度影响你的学习——选择适合自己的学习方法，而不是大家都说好的方法。',
+    examples:'宋庆龄（中国近代伟大的女性领袖，ESFJ的博爱与关怀典范）、特蕾莎修女（终身奉献于服务穷人，ESFJ服务精神的终极代表）',
+    strengthDetail:[
+      { title:'人际关怀与组织能力的结合', desc:'你不仅能把事办好，还能让参与的人都感到温暖和被尊重。这种"有温度的组织力"在教育、护理、客服、公关等领域是不可替代的。' },
+      { title:'热情友善的服务精神', desc:'你真心享受"帮助别人"这件事。你的友善不是表面的礼貌，而是发自内心的关心。这种真诚让你在人际交往中有天然的魅力。' },
+      { title:'稳定可靠与执行力', desc:'和你共事让人安心——你不仅热情，而且靠谱。答应的事一定会做，需要的时候一定在场。' }
+    ],
+    weaknessDetail:[
+      { title:'过于在意他人看法', desc:'你太在乎别人的评价，有时会为了讨好别人而委屈自己。记住：你不可能让所有人都满意——先让自己满意才是最重要的。' },
+      { title:'不善于处理批评和冲突', desc:'你追求和谐，当面对批评或冲突时容易内化负面情绪。学着把批评看作"帮你变得更好的建议"，而不是"对你的否定"。' },
+      { title:'有时过于循规蹈矩', desc:'你倾向于遵守传统和既定规则，可能错过跳出框架看问题的机会。偶尔问问自己："有没有更好的方法？"哪怕最后选择了老办法，思考本身就是进步。' }
+    ],
+    avoid:['避免需要长期独自工作、缺乏团队互动和人际温暖的专业环境','不要因为"别人说好"而选择你不感兴趣的"热门专业"——适合别人不一定适合你','学会在帮助别人之前先照顾好自己：你无法从空杯子里给别人倒水']
+  },
+  'ISTP': {
+    name:'鉴赏家', typeCN:'实践型问题解决者',
+    desc:'你是冷静的实践者和问题解决者。你喜欢动手操作，善于分析事物的运作原理。面对危机时你能保持冷静，快速找到解决方案。',
+    detail:'ISTP是十六种类型中最"酷"的类型。你不喜欢废话，不喜欢复杂的理论，不喜欢情绪化的表达——但你面对实际问题时展现出的冷静和能力，让人不得不佩服。你的大脑像一台精密的分析仪器：观察→理解→动手→解决。你从小就喜欢拆东西（玩具、闹钟、任何你感兴趣的机械），然后搞清楚它是怎么运作的。在班级中，你可能不是成绩最拔尖的那个，但每当实验课、体育课、技术课时，你就成了全班的"救星"。你不喜欢被束缚、不喜欢太多计划——你喜欢自由和灵活，享受"即兴解决问题"的快感。',
+    learning:'你的学习需要"动手"和"实战"。光看书和听课效果不好——你需要实际操作、亲身体验。对于数理化，多做题多实验比死记硬背有效得多。你适合技能型学习（如编程、实验操作、体育运动）多于理论型学习。注意：你对不感兴趣的科目容易完全放弃——建议保持最低限度的投入，至少保障成绩过关。',
+    examples:'李小龙（功夫巨星，ISTP对身体的极致掌控和实战精神的代表）、贝尔·格里尔斯（《荒野求生》主持人，野外生存中冷静分析、快速应变的典范）',
+    strengthDetail:[
+      { title:'动手能力与工具使用天赋', desc:'你对机器、工具、设备有天然的亲和力。别人看说明书看不懂的东西，你拿在手里摆弄两下就明白了。在工科、技术、体育、军事等领域有天然优势。' },
+      { title:'冷静理性的危机处理', desc:'在紧急情况下，你不会慌乱，而是快速分析、果断行动。这种"泰山崩于前而色不变"的冷静在关键时刻是无价的。' },
+      { title:'实用主义学习能力', desc:'你不在乎某个知识"听起来多高深"，你只关心"有没有用"。这种务实态度让你能快速掌握实用技能，学以致用。' }
+    ],
+    weaknessDetail:[
+      { title:'不善于表达情感和想法', desc:'你习惯用行动说话，不习惯用语言沟通。但在团队合作和人际交往中，适当的表达能让别人更好地理解你。尝试每天告诉一个同学"谢谢你帮我"或"你的想法很好"。' },
+      { title:'对长期规划和理论缺乏耐心', desc:'你喜欢解决"眼前的问题"，对遥远的计划和抽象的理论容易不耐烦。高考备考是需要长期规划的——试着把大目标拆成每周的具体任务，让你的"即战力"有发挥空间。' },
+      { title:'社交疏离感', desc:'你享受独处和自由，但有时会被误解为"不合群"。不需要改变你的本性，但在关键场合（如小组项目）保持适度参与会对你有利。' }
+    ],
+    avoid:['避免纯理论、纯文字、缺乏动手实践机会的专业方向','注意不要因为对理论课的厌烦而影响整体成绩——找到理论与实践的结合点','在专业选择上，优先考虑"动手+动脑"结合的方向（如工程、医学、设计等）']
+  },
+  'ISFP': {
+    name:'探险家', typeCN:'艺术型体验者',
+    desc:'你敏感而富有艺术气质，善于发现生活中的美。你低调而真诚，用行动而非言语来表达自己，在艺术和手工领域有独特的天赋。',
+    detail:'ISFP是最具"艺术灵魂"的类型之一。你安静、敏感，却拥有极其丰富的感知力。你不喜欢用语言来表达自己——你的表达方式可能是画一幅画、拍一张照片、弹一首曲子、或是手作一份礼物。你的审美天赋是从骨子里透出来的：你对色彩、声音、质感、空间有天然的敏感，常常能发现别人视而不见的"美"。你不喜欢冲突、竞争和束缚——你渴望按照自己的节奏，做自己热爱的事。在班级中，你可能不是最活跃的那一个，但你的作品（一篇作文、一幅画、一次表现）总能让人眼前一亮。',
+    learning:'你在需要审美感知和手脑协调的学科上有突出优势。你喜欢在实践中学习——与其被讲道理，不如给你一个任务让你自己完成。对于理论知识，可以尝试和实际应用场景建立联系（学物理时可以想想"这原理能用来做什么有趣的事"）。注意：你可能不擅长制定和执行长期学习计划——找一个有组织力的同学搭档，会让你事半功倍。',
+    examples:'周杰伦（华语乐坛天王，ISFP音乐与审美天赋的完美展现）、张大千（中国画大师，对色彩与意境的极致追求与表达）',
+    strengthDetail:[
+      { title:'出众的审美与创作能力', desc:'你对美有天然的感知力和表达力。在美术、音乐、设计、摄影、服装等需要审美判断的领域，你有独一无二的优势。你的作品有独特的个人风格和情感温度。' },
+      { title:'真诚友善、低调可靠', desc:'你不张扬、不做作，以最真实的样子和人相处。这种"真"让你赢得真正朋友的信任。在团队中，你是那个安静但靠得住的存在。' },
+      { title:'善于发现生活中的美好', desc:'在别人看来平淡无奇的日常中，你总能发现闪光点。这种能力让你拥有"随时随地获得快乐"的超能力——这是很多成功人士求之不得的心态。' }
+    ],
+    weaknessDetail:[
+      { title:'不善言辞与自我表达', desc:'你的内心世界很丰富，但不习惯用语言表达出来。在需要口头表达和答辩的场合（如面试、演讲），提前准备会让你更有底气。' },
+      { title:'长期规划能力偏弱', desc:'你倾向于活在当下，不太喜欢做长远计划。但高考和职业选择是需要规划和准备的——试着找一个你信任的人（父母、老师、朋友）帮你一起做规划。' },
+      { title:'面对冲突容易退缩', desc:'你不喜欢对抗，遇到不愉快的事倾向于回避。但有些问题需要正面解决——学着用温和但坚定的方式表达你的立场。' }
+    ],
+    avoid:['避免高压竞争、快节奏、缺乏审美和人文关怀的环境','不要因为"艺术不好找工作"而完全放弃自己的天赋——艺术与技术的结合（如UI设计、建筑、工业设计）是很好的折中方案','注意培养基本的职场生存技能（时间管理、口头表达），不要让"艺术家气质"成为逃避现实的借口']
+  },
+  'ESTP': {
+    name:'企业家', typeCN:'行动型冒险者',
+    desc:'你精力充沛、行动力强，是天生的问题解决者。你喜欢挑战和冒险，在动态环境中表现出色，能够快速适应变化并采取行动。',
+    detail:'ESTP是十六种类型中最具"即时反应力"的类型。你活在此刻、行动在此刻。当别人还在思考"要不要做"的时候，你已经动手了。你有一种独特的能力：在混乱和不确定性中找到最优行动方案。你喜欢冒险和刺激，不怕风险和失败——你相信"先做了再说，不行再调"。这种"行动优先"的风格让你在运动、商业、应急处理等领域表现出色。在班级中，你可能是那个体育最好、最有号召力的人——你不是传统意义上的"学霸"，但你的实战能力和应变能力是课本上学不到的。',
+    learning:'你坐不住、听不进长篇大论——你的最佳学习方式是"边做边学"。把学习变成竞赛（和自己比、和朋友比）会激发你的动力。尝试把知识应用到实际场景中（比如学了物理就去修一个坏掉的小电器）。你喜欢短平快的学习节奏，建议用番茄钟来保持专注。注意：高考需要一定的"坐功"——从每天专注25分钟开始慢慢延长，逐步培养你的学习耐力。',
+    examples:'成龙（国际功夫巨星，ESTP行动力与即兴应变能力的极致代表）、理查德·布兰森（维珍集团创始人，永远在冒险和行动中的企业家）',
+    strengthDetail:[
+      { title:'行动力与应变能力', desc:'你不需要完美的计划就能开始行动。面对突发情况，你比任何人都冷静和果断。这种能力在体育竞技、急救医疗、商业实战中极为宝贵。' },
+      { title:'社交魅力与感染力', desc:'你有让人感到轻松愉悦的天赋。你幽默、直接、不做作，和你相处不累。这种性格让你在销售、公关、管理、体育等领域如鱼得水。' },
+      { title:'务实灵活的问题解决', desc:'你不拘泥于理论，直接上手解决问题。在技术类、实战型的工作中，这种务实精神让你比"学院派"更高效。' }
+    ],
+    weaknessDetail:[
+      { title:'冲动与缺乏长远规划', desc:'你的行动力强，但有时候是"先开枪后瞄准"。在重大决策（如选科、选专业）中，慢下来、多听意见会对你有利。' },
+      { title:'对理论和抽象内容缺乏耐心', desc:'你觉得"能用就行"，不喜欢深究背后的原理。但高考恰恰需要理论深度的积累——试着把理论学习看作"解锁更多实用技能的工具"。' },
+      { title:'有时忽略他人感受', desc:'你的直接和"心大"有时候会冒犯到敏感的同学。不需要改变你的本真，但在沟通中多一点感知力会让你更受欢迎。' }
+    ],
+    avoid:['避免需要长期独处、深度理论研究、缺乏行动和刺激的工作环境','在高考复习中，找一个节奏稳定、善于规划的同学做你的"学习搭子"','在专业选择上，优先考虑有实际操作和动态变化的方向（体育管理、应急管理、市场营销、工程技术等）']
+  },
+  'ESFP': {
+    name:'表演者', typeCN:'快乐型分享者',
+    desc:'你是天生的娱乐家，用你的热情和幽默感染身边的人。你享受当下，善于发现生活中的乐趣，在社交和表演中闪闪发光。',
+    detail:'ESFP是有一种"让世界变得更快乐"的天赋。你走到哪里，笑声就跟到哪里。你的幽默、你的感染力、你对生活的热爱，让你成为大家最想邀请参加聚会的人。你不在乎深刻的理论和遥远的未来——你在乎的是"此刻"：此刻的音乐、此刻的笑容、此刻和你在一起的人。你有敏锐的感官——美食、美景、美声，你比别人感受得更真切。你的表演天赋和临场发挥能力让你在舞台上闪闪发光。在班级中，你是文艺演出的绝对主角、班级氛围的活跃剂。',
+    learning:'你通过"体验"来学习效果最好。角色扮演、情景模拟、实验操作、户外教学——这些互动式学习方式能让你的学习效率翻倍。你对沉闷的课堂容易走神——尝试主动参与（提问、发言、做笔记），让自己成为课堂的一部分而非被动接收者。你的记忆方式和别人不同：把知识点和生动的画面或故事联系起来，你就能轻松记住。注意：培养一些自律习惯可能会有挑战，但哪怕每天只坚持25分钟专注学习，长期积累下来的效果也是惊人的。',
+    examples:'贾玲（喜剧演员/导演，ESFP幽默感与感染力的完美体现）、《老友记》中的Joey——纯真、热情、活在当下的ESFP代言人',
+    strengthDetail:[
+      { title:'感染力与社交天赋', desc:'你的快乐是"传染"的。和你在一起，大家都会变得更轻松、更愉快。在演艺、主持、销售、旅游、活动策划等"和人打交道"的领域，你有无可匹敌的天赋。' },
+      { title:'审美感受力与表现力', desc:'你对美有直觉式的判断——什么好看、什么好听、什么让人感觉舒服。在舞台表演、设计、时装、摄影、餐饮等领域的天然敏感度是你的宝贵资本。' },
+      { title:'适应力与"当前最大化"能力', desc:'你善于在此时此刻的环境中创造最好的结果。你不会为三五年后的事过分焦虑——你会过好每一天，而这种对生活的热爱本身就是一种成功。' }
+    ],
+    weaknessDetail:[
+      { title:'缺乏长期规划', desc:'你活在当下，但高考和职业发展确实需要一定的前瞻性规划。建议你不一定要自己想很远的计划——找一个你信任的、善于规划的导师或朋友帮你看前路。' },
+      { title:'对枯燥学习的耐受度低', desc:'重复刷题和背诵式学习对你来说是一种折磨。尝试把学习"游戏化"——设定奖励机制、和同学竞赛、用有趣的方式记忆——让你的学习过程也变得有趣。' },
+      { title:'有时过于关注表面', desc:'你容易被"看起来很美"的东西吸引，而忽略了深层的内容。在选学校、选专业时，不要只看学校的"名头"——深入了解这个专业的学习内容和职业发展。' }
+    ],
+    avoid:['避免需要长期独自专注、深度理论研究、缺乏人际互动和变化感的工作','注意不要因为"不喜欢枯燥学习"而放弃学习——找到属于你的学习方式，而不是模仿别人的方式','在专业选择上，你的最佳方向是能把你的人际天赋和创造力结合起来的地方（表演艺术、旅游管理、时尚设计、学前教育等）']
+  }
+};
+
+// ===== 霍兰德类型描述 =====
+const HOLLAND_TYPES = {
+  'R': { name:'实际型', desc:'你喜欢动手操作、接触实物，享受用工具和技术解决具体问题。你务实、直接，适合需要实际操作能力的专业。', majors:['机械工程','电气工程','土木工程','建筑学','体育教育','农业科学'] },
+  'I': { name:'研究型', desc:'你热爱思考和探索，对科学和理论充满好奇。你善于分析问题、收集信息，适合需要深入研究的学术和科研方向。', majors:['计算机科学','数学','物理学','化学','生物科学','临床医学'] },
+  'A': { name:'艺术型', desc:'你富有创造力和想象力，喜欢通过文字、画面、音乐等形式表达自我。你追求独特和美，适合创意和艺术相关的领域。', majors:['设计学','美术学','音乐学','戏剧影视','汉语言文学','新闻传播'] },
+  'S': { name:'社会型', desc:'你热心助人，善于理解和关心他人。你喜欢与人打交道，适合教育、医疗、社会工作等服务型行业。', majors:['教育学','心理学','护理学','社会工作','人力资源管理','公共管理'] },
+  'E': { name:'企业型', desc:'你自信果断，喜欢影响和领导他人。你对商业和政治有浓厚兴趣，适合需要决策力和说服力的领域。', majors:['工商管理','市场营销','金融学','法学','国际经济与贸易','政治学'] },
+  'C': { name:'常规型', desc:'你喜欢有条理、有规则的工作环境，做事细致、可靠。你善于处理数据和文件，适合需要精准和规范的专业。', majors:['会计学','财务管理','行政管理','审计学','图书馆学','统计学'] }
+};
+
+// ===== 专业推荐映射：MBTI类型 + 霍兰德代码 → 推荐专业 =====
+function getRecommendedMajors(mbtiType, hollandCode) {
+  // 基于霍兰德前三代码和MBTI类型综合推荐
+  const allMajors = [];
+
+  // 收集霍兰德代码对应的专业
+  hollandCode.split('').forEach(code => {
+    const h = HOLLAND_TYPES[code];
+    if (h) allMajors.push(...h.majors);
+  });
+
+  // 去重并基于 MBTI 调整排序
+  const unique = [...new Set(allMajors)];
+
+  // MBTI 微调：不同 MBTI 对同一专业的适配度不同
+  const mbtiBoost = {
+    'INTJ': ['计算机科学','数学','物理学','金融学'],
+    'INTP': ['计算机科学','数学','物理学','哲学'],
+    'ENTJ': ['工商管理','法学','金融学','政治学'],
+    'ENTP': ['新闻传播','法学','市场营销','国际经济与贸易'],
+    'INFJ': ['心理学','教育学','汉语言文学','公共管理'],
+    'INFP': ['汉语言文学','心理学','设计学','美术学'],
+    'ENFJ': ['教育学','人力资源管理','社会工作','公共管理'],
+    'ENFP': ['新闻传播','市场营销','心理学','戏剧影视'],
+    'ISTJ': ['会计学','财务管理','审计学','行政管理'],
+    'ISFJ': ['护理学','教育学','社会工作','图书馆学'],
+    'ESTJ': ['工商管理','法学','行政管理','土木工程'],
+    'ESFJ': ['护理学','人力资源管理','教育学','公共管理'],
+    'ISTP': ['机械工程','电气工程','计算机科学','体育教育'],
+    'ISFP': ['设计学','美术学','音乐学','护理学'],
+    'ESTP': ['市场营销','工商管理','体育教育','机械工程'],
+    'ESFP': ['戏剧影视','新闻传播','体育教育','市场营销']
+  };
+
+  const boost = mbtiBoost[mbtiType] || [];
+  // 基于专业名计算确定性分数（避免随机）
+  const scored = unique.map(m => ({
+    major: m,
+    score: 75 + (boost.includes(m) ? 20 : 0) + (m.length % 10)
+  }));
+  scored.sort((a,b) => b.score - a.score);
+  return scored.slice(0, 5);
+}
+
+// ===== 报告渲染（丰富版） =====
+function renderReport() {
+  const u = state.userInfo;
+  const mt = state.mbtiType;
+  const mbtiData = MBTI_TYPES[mt];
+  const hc = state.hollandCode;
+  const majors = getRecommendedMajors(mt, hc);
+
+  let html = '';
+
+  // ----- 板块1：个人信息封面 -----
+  html += `<div class="card report-section">
+    <h2>📋 个人测评报告</h2>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:15px;">
+      <div><strong>姓名：</strong>${u.name}</div>
+      <div><strong>年龄：</strong>${u.age}岁</div>
+      <div><strong>年级：</strong>${u.grade}</div>
+      <div><strong>测试日期：</strong>${u.date}</div>
+    </div>
+    <div style="margin-top:14px;padding:12px;background:var(--primary-light);border-radius:8px;font-size:14px;line-height:1.8;">
+      <strong>MBTI 性格类型：</strong>${mt}（${mbtiData.name}）&nbsp;&nbsp;|&nbsp;&nbsp;
+      <strong>霍兰德代码：</strong>${hc}&nbsp;&nbsp;|&nbsp;&nbsp;
+      <strong>类型标签：</strong>${mbtiData.typeCN}
+    </div>
+  </div>`;
+
+  // ----- 板块2：MBTI 深度解读 -----
+  const pcts = state.mbtiPcts;
+  const dims = [
+    { label:'外向 (E) / 内向 (I)', key:'E/I', left:'E', right:'I', lpct:pcts['E/I'], rpct:100-pcts['E/I'] },
+    { label:'感觉 (S) / 直觉 (N)', key:'S/N', left:'S', right:'N', lpct:pcts['S/N'], rpct:100-pcts['S/N'] },
+    { label:'思考 (T) / 情感 (F)', key:'T/F', left:'T', right:'F', lpct:pcts['T/F'], rpct:100-pcts['T/F'] },
+    { label:'判断 (J) / 感知 (P)', key:'J/P', left:'J', right:'P', lpct:pcts['J/P'], rpct:100-pcts['J/P'] },
+  ];
+
+  html += `<div class="card report-section">
+    <h2>🧠 MBTI 性格深度解读</h2>
+    <div class="mbti-type">
+      <div class="type-code">${mt}</div>
+      <div class="type-name">「${mbtiData.name}」— ${mbtiData.typeCN}</div>
+    </div>
+
+    <h3>📖 性格画像</h3>
+    <p style="line-height:1.9;text-indent:2em;margin-bottom:16px;">${mbtiData.detail}</p>
+
+    <h3>📚 最适合你的学习方式</h3>
+    <p style="line-height:1.9;text-indent:2em;margin-bottom:12px;">${mbtiData.learning}</p>
+
+    <h3>🌟 代表人物</h3>
+    <p style="line-height:1.8;font-size:14px;color:var(--text-sub);margin-bottom:16px;">${mbtiData.examples}</p>
+
+    <h3>📊 四维度得分分析</h3>
+    <p style="font-size:14px;color:var(--text-sub);margin-bottom:12px;">以下百分比表示你在每个维度上偏向左侧的程度。越接近50%说明你的倾向越灵活——在某些场景下你可能会切换到另一端。</p>
+    <div class="dim-bars">`;
+  dims.forEach(d => {
+    html += `<div class="dim-bar-row">
+      <span class="dim-bar-label">${d.left}</span>
+      <div class="dim-bar-track">
+        <div class="dim-bar-fill left" style="width:${d.lpct}%;"></div>
+      </div>
+      <span class="dim-bar-pct">${d.lpct}%</span>
+    </div>
+    <div class="dim-bar-row">
+      <span class="dim-bar-label">${d.right}</span>
+      <div class="dim-bar-track">
+        <div class="dim-bar-fill right" style="width:${d.rpct}%;"></div>
+      </div>
+      <span class="dim-bar-pct">${d.rpct}%</span>
+    </div>`;
+  });
+  html += `</div>
+    <div class="chart-wrap" style="margin-top:20px;">
+      <canvas id="chart-mbti"></canvas>
+    </div>
+  </div>`;
+
+  // ----- 板块3：霍兰德深度解读 -----
+  const hNames = { 'R':'实际型','I':'研究型','A':'艺术型','S':'社会型','E':'企业型','C':'常规型' };
+  const topHolland = hc.split('').map(c => hNames[c] || c).join(' + ');
+  html += `<div class="card report-section">
+    <h2>💼 霍兰德职业兴趣深度解读</h2>
+    <div class="mbti-type">
+      <div class="type-code" style="font-size:36px;">${hc}</div>
+      <div class="type-name">${topHolland}</div>
+    </div>
+    <p style="font-size:14px;color:var(--text-sub);margin-bottom:14px;">
+    你的霍兰德代码为 <strong>${hc}</strong>，代表你最突出的三种职业兴趣类型。这个组合揭示了你适合的工作环境和职业方向。
+    </p>`;
+  hc.split('').forEach(c => {
+    const hd = HOLLAND_TYPES[c];
+    if (hd) html += `<div style="margin-bottom:14px;padding:14px;background:var(--bg);border-radius:8px;border-left:4px solid var(--primary);">
+      <strong style="font-size:16px;color:var(--primary-dark);">${c} — ${hd.name}</strong>
+      <p style="line-height:1.8;margin-top:4px;">${hd.desc}</p>
+      <p style="font-size:13px;color:var(--text-sub);margin-top:4px;"><strong>相关专业：</strong>${hd.majors.join('、')}</p>
+    </div>`;
+  });
+  html += `<div class="chart-wrap" style="margin-top:16px;">
+      <canvas id="chart-holland"></canvas>
+    </div>
+  </div>`;
+
+  // ----- 板块4：六大职业能力 -----
+  const abNames = Object.keys(state.abilityScores);
+  const abVals = Object.values(state.abilityScores);
+  html += `<div class="card report-section">
+    <h2>📊 六大职业能力分析</h2>
+    <p style="font-size:14px;color:var(--text-sub);margin-bottom:12px;">
+    以下能力得分基于你的MBTI性格维度和霍兰德兴趣类型加权计算，反映你在各职业能力维度上的相对优势。
+    </p>
+    <div class="chart-wrap">
+      <canvas id="chart-ability"></canvas>
+    </div>
+    <div style="margin-top:16px;display:grid;gap:10px;">`;
+  abNames.forEach((name, i) => {
+    const val = abVals[i];
+    let level = val >= 75 ? '突出优势 ⭐' : val >= 55 ? '良好水平' : '发展中';
+    let color = val >= 75 ? 'var(--success)' : val >= 55 ? 'var(--primary)' : 'var(--warning)';
+    html += `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;">
+      <span style="width:70px;font-size:13px;font-weight:600;flex-shrink:0;">${name}</span>
+      <div style="flex:1;height:14px;background:#EEF2F7;border-radius:7px;overflow:hidden;">
+        <div style="width:${val}%;height:100%;background:${color};border-radius:7px;"></div>
+      </div>
+      <span style="width:90px;font-size:12px;color:${color};font-weight:600;flex-shrink:0;">${val}分 ${level}</span>
+    </div>`;
+  });
+  html += `</div></div>`;
+
+  // ----- 板块5：大学专业推荐 -----
+  html += `<div class="card report-section">
+    <h2>🎯 大学专业推荐 Top 5</h2>
+    <p style="font-size:14px;color:var(--text-sub);margin-bottom:12px;">
+    综合你的 <strong>MBTI（${mt}）</strong> 和 <strong>霍兰德代码（${hc}）</strong> ，以下专业方向与你的性格特质和职业兴趣匹配度最高。
+    </p>
+    <div class="reco-list">`;
+  majors.forEach((m, i) => {
+    html += `<div class="reco-item">
+      <div class="reco-rank" style="background:${i<3?'var(--primary)':'var(--text-sub)'};">${i+1}</div>
+      <div class="reco-info">
+        <div class="reco-name">${m.major}</div>
+        <div class="reco-desc">${i===0 ? '🌟 首推专业，与你的性格和兴趣高度契合' : i<3 ? '👍 高匹配度，值得重点考虑' : '✅ 可作为备选方向'}</div>
+      </div>
+      <div class="reco-score">${m.score}%</div>
+    </div>`;
+  });
+  html += `</div>
+    <p style="font-size:13px;color:var(--text-sub);margin-top:14px;line-height:1.7;">
+      ⚠ <strong>重要提示：</strong>以上推荐基于性格和兴趣匹配，仅供参考。最终选择请务必结合你的学科成绩、院校招生情况、个人实际体验和家庭意见综合判断。建议在做决定前，多了解这些专业的课程设置和就业方向，有条件的可以参加大学开放日或专业体验活动。
+    </p>
+  </div>`;
+
+  // ----- 板块6：长处深度解析 -----
+  html += `<div class="card report-section">
+    <h2>✅ 长处深度解析</h2>
+    <p style="font-size:14px;color:var(--text-sub);margin-bottom:14px;">
+    以下是你在 <strong>${mbtiData.name}（${mt}）</strong> 类型中展现出的核心优势。这些优势是你在未来学习和职业发展中最宝贵的资产。
+    </p>`;
+  mbtiData.strengthDetail.forEach(sd => {
+    html += `<div style="margin-bottom:16px;padding:14px;background:#F0FAF4;border-radius:8px;border-left:4px solid var(--success);">
+      <strong style="color:var(--success);font-size:15px;">✓ ${sd.title}</strong>
+      <p style="line-height:1.8;margin-top:6px;font-size:14px;">${sd.desc}</p>
+    </div>`;
+  });
+  html += `</div>`;
+
+  // ----- 板块7：短板与避雷 -----
+  html += `<div class="card report-section">
+    <h2>⚠️ 短板避雷与成长建议</h2>
+    <p style="font-size:14px;color:var(--text-sub);margin-bottom:14px;">
+    了解自己的盲区不是为了否定自己，而是为了更好地成长。以下是需要注意的方面和具体的改进建议。
+    </p>`;
+  mbtiData.weaknessDetail.forEach(wd => {
+    html += `<div style="margin-bottom:16px;padding:14px;background:#FFF9F0;border-radius:8px;border-left:4px solid var(--warning);">
+      <strong style="color:#E67E22;font-size:15px;">⚠ ${wd.title}</strong>
+      <p style="line-height:1.8;margin-top:6px;font-size:14px;">${wd.desc}</p>
+    </div>`;
+  });
+  html += `<h3 style="margin-top:20px;margin-bottom:12px;">🚧 避雷指南</h3>`;
+  mbtiData.avoid.forEach(a => {
+    html += `<div style="padding:8px 14px;margin-bottom:6px;background:var(--bg);border-radius:6px;font-size:14px;line-height:1.7;">• ${a}</div>`;
+  });
+  html += `</div>`;
+
+  // ----- 板块8：综合发展建议（新增） -----
+  html += `<div class="card report-section">
+    <h2>💡 综合发展建议</h2>
+    <div style="line-height:1.9;font-size:14px;">
+      <p style="text-indent:2em;margin-bottom:10px;">
+        <strong>1. 高中选科建议：</strong>基于你的MBTI类型（${mt}）和霍兰德代码（${hc}），建议你在选科时优先考虑发挥你天然优势的科目方向。如果你的T（思考）维度得分较高，理科方向会有天然优势；如果你的F（情感）和N（直觉）维度突出，文科方向可能更适合你。但最终选择还应结合你的实际学科成绩和兴趣。
+      </p>
+      <p style="text-indent:2em;margin-bottom:10px;">
+        <strong>2. 学习策略优化：</strong>每个人的学习风格不同——你是 <strong>${mbtiData.name}</strong> 型，建议参考上面"最适合你的学习方式"部分来调整你的学习方法。不要盲目模仿学霸的学习方式，适合自己的才是最好的。
+      </p>
+      <p style="text-indent:2em;margin-bottom:10px;">
+        <strong>3. 人际与团队合作：</strong>了解自己的性格类型可以帮助你更好地理解与他人的差异。当你和某个同学无法良好合作时，可能不是因为对方"有问题"，而是因为你们的性格和工作风格不同。学会欣赏不同类型的人的长处，是成长的重要一步。
+      </p>
+      <p style="text-indent:2em;">
+        <strong>4. 持续自我探索：</strong>性格测试只是一个起点，不是终点。你的性格会在大学和工作中继续发展和变化。建议每1-2年重新做一次测评，对比变化，你会对自己的成长有更清晰的认识。
+      </p>
+    </div>
+  </div>`;
+
+  // ----- 页脚 -----
+  html += `<div style="text-align:center;padding:24px;color:var(--text-sub);font-size:13px;line-height:1.8;">
+    <p>本报告由「性格及职业能力测试」系统生成</p>
+    <p>基于 MBTI 性格类型理论与霍兰德 RIASEC 职业兴趣模型</p>
+    <p>测试日期：${u.date} ｜ 结果仅供参考，不代表专业心理诊断</p>
+  </div>`;
+
+  document.getElementById('report-content').innerHTML = html;
+}
+
+// ===== 雷达图渲染 =====
+function renderCharts() {
+  // ----- 雷达图1：MBTI 四维度（转为百分比雷达） -----
+  const pcts = state.mbtiPcts;
+  const mbtiCtx = document.getElementById('chart-mbti');
+  if (mbtiCtx) {
+    new Chart(mbtiCtx, {
+      type: 'radar',
+      data: {
+        labels: ['外向 (E)', '感觉 (S)', '思考 (T)', '判断 (J)'],
+        datasets: [{
+          label: '你的得分（%）',
+          data: [pcts['E/I'], pcts['S/N'], pcts['T/F'], pcts['J/P']],
+          backgroundColor: 'rgba(91,155,213,0.2)',
+          borderColor: '#5B9BD5',
+          borderWidth: 2,
+          pointBackgroundColor: '#3A7CC3',
+          pointBorderColor: '#fff',
+          pointRadius: 5
+        }]
+      },
+      options: {
+        responsive: true,
+        scales: {
+          r: {
+            beginAtZero: true,
+            max: 100,
+            ticks: { stepSize: 20, font: { size: 11 } },
+            pointLabels: { font: { size: 13 } }
+          }
+        },
+        plugins: {
+          legend: { display: false }
+        }
+      }
+    });
+  }
+
+  // ----- 雷达图2：霍兰德六类型 -----
+  const hp = state.hollandPcts;
+  const hollandCtx = document.getElementById('chart-holland');
+  if (hollandCtx) {
+    new Chart(hollandCtx, {
+      type: 'radar',
+      data: {
+        labels: ['实际型 (R)', '研究型 (I)', '艺术型 (A)', '社会型 (S)', '企业型 (E)', '常规型 (C)'],
+        datasets: [{
+          label: '兴趣强度（%）',
+          data: [hp.R, hp.I, hp.A, hp.S, hp.E, hp.C],
+          backgroundColor: 'rgba(39,174,96,0.15)',
+          borderColor: '#27AE60',
+          borderWidth: 2,
+          pointBackgroundColor: '#1E8449',
+          pointBorderColor: '#fff',
+          pointRadius: 5
+        }]
+      },
+      options: {
+        responsive: true,
+        scales: {
+          r: {
+            beginAtZero: true,
+            max: 100,
+            ticks: { stepSize: 20, font: { size: 11 } },
+            pointLabels: { font: { size: 13 } }
+          }
+        },
+        plugins: {
+          legend: { display: false }
+        }
+      }
+    });
+  }
+
+  // ----- 雷达图3：六大职业能力 -----
+  const ab = state.abilityScores;
+  const abilityCtx = document.getElementById('chart-ability');
+  if (abilityCtx) {
+    new Chart(abilityCtx, {
+      type: 'radar',
+      data: {
+        labels: Object.keys(ab),
+        datasets: [{
+          label: '能力得分',
+          data: Object.values(ab),
+          backgroundColor: 'rgba(243,156,18,0.15)',
+          borderColor: '#F39C12',
+          borderWidth: 2,
+          pointBackgroundColor: '#D68910',
+          pointBorderColor: '#fff',
+          pointRadius: 5
+        }]
+      },
+      options: {
+        responsive: true,
+        scales: {
+          r: {
+            beginAtZero: true,
+            max: 100,
+            ticks: { stepSize: 20, font: { size: 11 } },
+            pointLabels: { font: { size: 13 } }
+          }
+        },
+        plugins: {
+          legend: { display: false }
+        }
+      }
+    });
+  }
+}
+
+// ===== PDF 导出（逐板块截图，避免跨页截断） =====
+document.getElementById('btn-export').addEventListener('click', async () => {
+  const btn = document.getElementById('btn-export');
+  btn.textContent = '⏳ 生成中...';
+  btn.disabled = true;
+
+  try {
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+    const margin = 10;
+    const imgWidth = pageWidth - margin * 2;
+    let currentY = margin;   // 当前页已用到的 Y 坐标
+
+    // 获取所有需要导出的板块（卡片 + 页脚）
+    const reportEl = document.getElementById('report-content');
+    const cards = reportEl.querySelectorAll('.card');
+    const footer = reportEl.querySelector('div[style*="text-align:center"]');
+
+    const elements = [...cards];
+    if (footer) elements.push(footer);
+
+    for (let i = 0; i < elements.length; i++) {
+      const el = elements[i];
+      // 确保 canvas 可见
+      el.querySelectorAll('canvas').forEach(c => { c.style.display = 'block'; });
+
+      const cvs = await html2canvas(el, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#FFFFFF',
+        logging: false
+      });
+
+      const imgH = (cvs.height * imgWidth) / cvs.width;
+
+      // 如果当前页放不下这个板块，开新页
+      if (currentY + imgH > pageHeight - margin && currentY > margin) {
+        pdf.addPage();
+        currentY = margin;
+      }
+
+      // 如果单个板块超过一页高度（如雷达图较多），强制缩放适配
+      if (imgH > pageHeight - margin * 2) {
+        const fitHeight = pageHeight - margin * 2;
+        pdf.addImage(cvs.toDataURL('image/png'), 'PNG', margin, margin, imgWidth, fitHeight);
+        pdf.addPage();
+        currentY = margin;
+      } else {
+        pdf.addImage(cvs.toDataURL('image/png'), 'PNG', margin, currentY, imgWidth, imgH);
+        currentY += imgH + 4; // 板块间距 4mm
+      }
+    }
+
+    pdf.save(`性格职业报告_${state.userInfo.name}_${state.userInfo.date}.pdf`);
+  } catch (err) {
+    console.error('PDF导出失败:', err);
+    alert('PDF导出失败，请重试。');
+  } finally {
+    btn.textContent = '📄 导出PDF';
+    btn.disabled = false;
+  }
+});
+
+// ===== 页面加载 =====
+document.addEventListener('DOMContentLoaded', () => {
+  console.log('性格及职业能力测试 — 页面加载完成');
+  console.log('封面页、答题系统、计分引擎已就绪');
+});
+</script>
+
+</body>
+</html>
