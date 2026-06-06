@@ -1613,32 +1613,45 @@ document.getElementById('btn-export').addEventListener('click', async () => {
     const totalImgH = (cvs.height * imgWidth) / cvs.width;
     const imgData = cvs.toDataURL('image/png');
 
-    // 找到每个卡片在截图中的相对位置，避免在卡片中间分页
-    const cardEls = reportEl.querySelectorAll('.card');
-    const breakPoints = [];
-    cardEls.forEach(card => {
-      const rect = card.getBoundingClientRect();
-      const reportRect = reportEl.getBoundingClientRect();
-      const relTop = rect.top - reportRect.top;
-      const relBottom = rect.bottom - reportRect.top;
-      const cardTopInMM = (relTop / reportRect.height) * totalImgH;
-      const cardBottomInMM = (relBottom / reportRect.height) * totalImgH;
-      breakPoints.push({ top: cardTopInMM, bottom: cardBottomInMM });
-    });
+    // 收集所有可分页的位置：
+    // 1) 卡片之间（gap）
+    // 2) 卡片内部 canvas 之前（文字与雷达图之间）
+    const reportRect = reportEl.getBoundingClientRect();
+    const safeBreaks = [0];  // 允许在此位置断开（mm）
 
-    // 分页：每页尽量在卡片间隙处断开
+    const allCards = reportEl.querySelectorAll('.card');
+    allCards.forEach(card => {
+      const cr = card.getBoundingClientRect();
+      // 卡片顶部 → 可作为断开点（卡片开始前）
+      const cardTopMM = ((cr.top - reportRect.top) / reportRect.height) * totalImgH;
+      safeBreaks.push(cardTopMM);
+      // 卡片内部每个 canvas 之前 → 也可断开（文字与图表之间）
+      card.querySelectorAll('canvas').forEach(cv => {
+        const cvRect = cv.getBoundingClientRect();
+        const cvTopMM = ((cvRect.top - reportRect.top) / reportRect.height) * totalImgH;
+        // canvas 前留一点间距（约2mm），让图表不要紧贴页面上边缘
+        safeBreaks.push(Math.max(cardTopMM + 1, cvTopMM - 2));
+      });
+    });
+    // 末尾也加入
+    safeBreaks.push(totalImgH);
+    safeBreaks.sort((a, b) => a - b);
+
+    // 分页：在 safeBreaks 中选最合适的断开点
     let pageStart = 0;
     while (pageStart < totalImgH) {
-      let idealEnd = pageStart + usableH;
+      const idealEnd = pageStart + usableH;
 
-      // 如果理想结束位置在一张卡片中间，提前到该卡片之前
-      if (idealEnd < totalImgH) {
-        for (const bp of breakPoints) {
-          if (bp.top < idealEnd && bp.bottom > idealEnd) {
-            idealEnd = bp.top;  // 在卡片之前断开
-            break;
-          }
+      // 在 safeBreaks 中找 ≤ idealEnd 且 ≤ totalImgH 的最大值
+      let bestBreak = idealEnd;
+      for (const bp of safeBreaks) {
+        if (bp <= idealEnd && bp > pageStart) {
+          bestBreak = bp;
         }
+      }
+      // 确保不断在奇怪位置：至少推进一页高度的 60%
+      if (bestBreak - pageStart < usableH * 0.5 && idealEnd < totalImgH) {
+        bestBreak = idealEnd; // 内容太少就硬切
       }
 
       const pageEnd = Math.min(idealEnd, totalImgH);
